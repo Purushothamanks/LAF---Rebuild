@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: laf-ai-platform
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install && npm run build
+    startCommand: node server/index.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: LAF_API_KEY
+        value: REMOVED_API_KEY
+      - key: LAF_API_KEY_SECONDARY
+        value: REMOVED_API_KEY
+      - key: LAF_API_KEYS
+        value: REMOVED_API_KEY,REMOVED_API_KEY
