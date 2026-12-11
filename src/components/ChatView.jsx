@@ -2,20 +2,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   Send, Square, Volume2, Copy, Check, RefreshCw, Pencil, Cpu, Mic, MicOff, 
   Bot, Sparkles, ChevronDown, ChevronUp, Layers, CheckCircle2, Play, 
-  Paperclip, X, FileText, Image as ImageIcon, ExternalLink, Code, Eye, Download,
-  Shield, Bell, Compass, Terminal
+  Paperclip, X, FileText, Image as ImageIcon, ExternalLink, Code, Eye, Download
 } from 'lucide-react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
-import { apiUrl, getApiBase } from '../api';
+import { apiUrl } from '../api';
 import { generateRealtimeResponse, saveLocalConversation, isImageQuery, saveLocalUserMemory } from '../utils/aiClient';
 import { extractUserMemories } from '../utils/userMemoryEngine';
 import AgentSandbox from './AgentSandbox';
 import LafCanvas from './LafCanvas';
 import LiveSymbiosisPanel from './LiveSymbiosisPanel';
-import AgencyPanel from './AgencyPanel';
 import { createWorkflowTracker } from '../utils/workflowTelemetry';
-import { getLocalProactiveInsights, dismissLocalProactiveInsight, consolidateLocalTurnAndScan } from '../utils/realtimeCognitiveEngine';
 import { executeAgentTask, extractCodeArtifacts, extractCanvasArtifact, shouldAutoOpenCanvas, isComplexAgentTask, isDocumentCreationRequest, extractDocumentExcerpt } from '../utils/agentEngine';
 
 if (typeof window !== 'undefined') {
@@ -291,16 +288,8 @@ export default function ChatView({
   messages,
   setMessages,
   fetchConversations,
-  onOpenMemoryVault,
-  synthesisMode = false,
-  redTeamMode = false,
   isLiveSymbiosisOpen = false,
-  setIsLiveSymbiosisOpen = () => {},
-  isAgencyOpen = false,
-  setIsAgencyOpen = () => {},
-  isProactiveOpen = false,
-  setIsProactiveOpen = () => {},
-  onInsightsCountChange
+  setIsLiveSymbiosisOpen = () => {}
 }) {
   const [inputPrompt, setInputPrompt] = useState('');
   const [attachment, setAttachment] = useState(null);
@@ -324,110 +313,12 @@ export default function ChatView({
   const [docTopic, setDocTopic] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
 
-  // LAF 8-Pillar Autonomous Mode States
-  const [proactiveInsights, setProactiveInsights] = useState([]);
   const workflowTrackerRef = useRef(createWorkflowTracker());
 
   // Message Editing & Regeneration State
   const [editingIndex, setEditingIndex] = useState(null);
   const [editingText, setEditingText] = useState('');
   const [snappingIndices, setSnappingIndices] = useState([]);
-
-  useEffect(() => {
-    if (typeof onInsightsCountChange === 'function') {
-      onInsightsCountChange(proactiveInsights.length);
-    }
-  }, [proactiveInsights.length]);
-
-  // Fetch Proactive Insights (#3) & connect /ws/live channel when backend is active
-  useEffect(() => {
-    const localInsights = getLocalProactiveInsights(user?.username);
-    setProactiveInsights(localInsights);
-    if (!token) return;
-
-    let ws = null;
-    fetch(apiUrl('/api/proactive/insights'), {
-      headers: { 'Authorization': `Bearer ${token}` }
-    })
-      .then((r) => {
-        const ct = r.headers.get('content-type') || '';
-        return r.ok && ct.includes('application/json') ? r.json() : null;
-      })
-      .then((data) => {
-        if (data && data.success && Array.isArray(data.insights)) {
-          setProactiveInsights(data.insights);
-        }
-      })
-      .catch(() => {});
-
-    const isLocalHost = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
-    if (getApiBase() || isLocalHost) {
-      try {
-        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const base = getApiBase() ? getApiBase().replace(/^http/, 'ws') : `${proto}//${window.location.host}`;
-        ws = new WebSocket(`${base}/ws/live?token=${encodeURIComponent(token)}`);
-        ws.onmessage = (evt) => {
-          try {
-            const msg = JSON.parse(evt.data);
-            if (msg.type === 'proactive_insights' && Array.isArray(msg.insights)) {
-              setProactiveInsights((prev) => {
-                const ids = new Set(prev.map((p) => p.id));
-                const added = msg.insights.filter((i) => !ids.has(i.id));
-                return [...added, ...prev].slice(0, 20);
-              });
-            }
-          } catch {}
-        };
-      } catch {}
-    }
-
-    return () => {
-      try { if (ws) ws.close(); } catch {}
-    };
-  }, [token, user?.username]);
-
-  const handleDismissInsight = async (insightId) => {
-    setProactiveInsights(dismissLocalProactiveInsight(user?.username, insightId));
-    if (!token) return;
-    try {
-      await fetch(apiUrl('/api/proactive/dismiss'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ insightId })
-      });
-    } catch {}
-  };
-
-  const handleRunWorkspaceScan = async () => {
-    const lastPrompt = messages[messages.length - 1]?.content || '';
-    let updatedFromBackend = false;
-    if (token) {
-      try {
-        const res = await fetch(apiUrl('/api/proactive/scan'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-          body: JSON.stringify({ recentPrompt: lastPrompt, customApiKey })
-        });
-        const ct = res.headers.get('content-type') || '';
-        if (res.ok && ct.includes('application/json')) {
-          const data = await res.json();
-          if (data.success && Array.isArray(data.insights)) {
-            setProactiveInsights(data.insights);
-            updatedFromBackend = true;
-          }
-        }
-      } catch {}
-    }
-    if (!updatedFromBackend && lastPrompt) {
-      const updated = await consolidateLocalTurnAndScan({
-        username: user?.username,
-        prompt: lastPrompt,
-        assistantText: '',
-        customApiKey
-      });
-      setProactiveInsights(updated);
-    }
-  };
 
   // Stop Controller and Streaming Interval Refs
   const abortControllerRef = useRef(null);
@@ -1053,10 +944,7 @@ export default function ChatView({
           customApiKey,
           selectedModel,
           attachment: currentAttachment,
-          telemetry,
-          synthesisMode,
-          redTeamMode,
-          sandboxVerify: redTeamMode
+          telemetry
         }),
         signal: controller.signal
       });
@@ -1122,19 +1010,15 @@ export default function ChatView({
             customApiKey,
             username: user?.username || 'User',
             attachment: currentAttachment,
-            telemetry,
-            synthesisMode,
-            redTeamMode
+            telemetry
           });
           aiResultText = res.text;
           providerName = res.provider;
           artifacts = extractCodeArtifacts(res.text);
           extraClientMeta = {
-            auditReport: res.auditReport || null,
             nuanceLabel: res.nuanceLabel || null,
             nuanceState: res.nuanceState || null
           };
-          setProactiveInsights(getLocalProactiveInsights(user?.username));
         }
 
         if (!abortControllerRef.current?.signal?.aborted) {
@@ -1635,47 +1519,6 @@ export default function ChatView({
                                 <span className="streaming-cursor"></span>
                               )}
 
-                              {/* Red-Team Auditor (#7) & Nuance Calibration (#5) Badges */}
-                              {!isUser && !m.isTyping && (m.auditReport?.ran || (m.nuanceLabel && m.nuanceState !== 'standard')) && (
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
-                                  {m.auditReport?.ran && (
-                                    <span style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '4px',
-                                      fontSize: '0.7rem',
-                                      fontWeight: '600',
-                                      padding: '2px 8px',
-                                      borderRadius: '12px',
-                                      background: m.auditReport.patched ? 'rgba(245,158,11,0.16)' : 'rgba(16,185,129,0.14)',
-                                      border: `1px solid ${m.auditReport.patched ? 'rgba(245,158,11,0.35)' : 'rgba(16,185,129,0.35)'}`,
-                                      color: m.auditReport.patched ? '#fbbf24' : '#34d399'
-                                    }}>
-                                      <Shield style={{ width: '11px' }} />
-                                      {m.auditReport.patched
-                                        ? `Shadow Auditor: Patched ${m.auditReport.findings?.length || 1} issue(s)`
-                                        : (m.auditReport.sandboxVerified ? 'Shadow Auditor & Sandbox Verified' : 'Shadow Auditor Passed')}
-                                    </span>
-                                  )}
-                                  {m.nuanceLabel && m.nuanceState !== 'standard' && (
-                                    <span style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '4px',
-                                      fontSize: '0.7rem',
-                                      fontWeight: '600',
-                                      padding: '2px 8px',
-                                      borderRadius: '12px',
-                                      background: 'rgba(59,130,246,0.14)',
-                                      border: '1px solid rgba(59,130,246,0.3)',
-                                      color: '#93c5fd'
-                                    }}>
-                                      Nuance: {m.nuanceLabel}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-
                               {/* Open in LAF Canvas Button for Code Artifacts */}
                               {!isUser && !m.isTyping && !singleImgMatch && extractCanvasArtifact(m.content) && extractCanvasArtifact(m.content).type === 'code' && (
                                 <div style={{ marginTop: '12px' }}>
@@ -1789,53 +1632,6 @@ export default function ChatView({
 
         {/* Permanent Floating Bottom Input Card */}
         <div className="chat-bottom-input-anchor">
-          {/* Anticipatory Insights Drawer (#3) */}
-          {isProactiveOpen && (
-            <div style={{
-              marginBottom: '8px',
-              padding: '10px 12px',
-              borderRadius: '12px',
-              background: 'rgba(15, 23, 42, 0.96)',
-              border: '1px solid rgba(245, 158, 11, 0.35)',
-              maxHeight: '210px',
-              overflowY: 'auto'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                <span style={{ fontSize: '0.76rem', fontWeight: '700', color: '#fbbf24' }}>
-                  Anticipatory Reasoning Insights
-                </span>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button
-                    type="button"
-                    onClick={handleRunWorkspaceScan}
-                    style={{ background: 'rgba(59,130,246,0.18)', border: '1px solid rgba(59,130,246,0.35)', borderRadius: '6px', padding: '2px 8px', color: '#93c5fd', fontSize: '0.7rem', cursor: 'pointer' }}
-                  >
-                    Scan Workspace
-                  </button>
-                  <button type="button" onClick={() => setIsProactiveOpen(false)} style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
-                    <X style={{ width: '14px' }} />
-                  </button>
-                </div>
-              </div>
-              {proactiveInsights.length === 0 ? (
-                <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                  No active risks flagged. Click &quot;Scan Workspace&quot; or continue building—LAF monitors patterns asynchronously.
-                </div>
-              ) : (
-                proactiveInsights.map((ins) => (
-                  <div key={ins.id} style={{ padding: '7px 9px', borderRadius: '8px', background: 'rgba(255,255,255,0.04)', marginBottom: '6px', borderLeft: '3px solid #f59e0b' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <strong style={{ fontSize: '0.76rem', color: '#fff' }}>{ins.title}</strong>
-                      <button type="button" onClick={() => handleDismissInsight(ins.id)} style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '0.7rem', cursor: 'pointer' }}>Dismiss</button>
-                    </div>
-                    <div style={{ fontSize: '0.73rem', color: '#cbd5e1', marginTop: '2px' }}>{ins.rationale}</div>
-                    {ins.recommendation && <div style={{ fontSize: '0.72rem', color: '#34d399', marginTop: '2px' }}>→ {ins.recommendation}</div>}
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-
           <form
             onSubmit={handleSend}
             className="floating-input-card bottom-card-form"
@@ -2239,14 +2035,6 @@ export default function ChatView({
           setIsLiveSymbiosisOpen(false);
           handleSend(null, obsPrompt);
         }}
-      />
-
-      {/* Bounded Workspace Agency Modal (#8) */}
-      <AgencyPanel
-        isOpen={isAgencyOpen}
-        onClose={() => setIsAgencyOpen(false)}
-        token={token}
-        username={user?.username || 'User'}
       />
 
     </div>

@@ -839,7 +839,11 @@ export async function generateRealtimeResponse({
       else if (attachment) provider = 'LAF 1.0 Document Core';
 
       let auditReport = null;
-      if (redTeamMode) {
+      const shouldAutoVerify = redTeamMode || (
+        /```[a-z0-9_-]*\n[\s\S]+?```/i.test(finalText) &&
+        /\b(auth|login|jwt|sql|query|password|encrypt|api|endpoint|security)\b/i.test(`${cleanPrompt} ${finalText}`)
+      );
+      if (shouldAutoVerify) {
         const audited = await runClientRedTeamAudit({
           prompt: cleanPrompt,
           draftText: finalText,
@@ -847,7 +851,6 @@ export async function generateRealtimeResponse({
         });
         finalText = audited.finalText;
         auditReport = audited.auditReport;
-        if (auditReport?.patched) provider = `${provider} • Red-Team Patched`;
       }
 
       // Async real-time Knowledge Graph & Anticipatory Insights update in browser

@@ -104,20 +104,24 @@ test('HTTP API Smoke Test: auth guards + sandbox + graph + proactive + vision + 
     assert.equal(visionBad.status, 200);
     assert.equal(visionBad.json.status, 'error');
 
-    // 6. Agency catalog + Tier 1 + Tier 3 queue
-    const catalog = await requestJson(baseUrl, '/api/agency/catalog', { token });
+    // 6. Agency catalog + non-admin 403 guard + admin Tier 1/Tier 3 queue
+    const denied = await requestJson(baseUrl, '/api/agency/catalog', { token });
+    assert.equal(denied.status, 403, 'Non-admin user must be blocked from Workspace Agency');
+
+    const adminToken = generateUserToken('purushothaman');
+    const catalog = await requestJson(baseUrl, '/api/agency/catalog', { token: adminToken });
     assert.equal(catalog.status, 200);
     assert.ok(catalog.json.catalog.health_check);
 
     const t3 = await requestJson(baseUrl, '/api/agency/propose', {
       method: 'POST',
-      token,
+      token: adminToken,
       body: { actionType: 'git_commit', params: { message: 'Smoke test pending action' } }
     });
     assert.equal(t3.status, 200);
     assert.equal(t3.json.action.status, 'pending');
 
-    await requestJson(baseUrl, `/api/agency/reject/${t3.json.action.id}`, { method: 'POST', token });
+    await requestJson(baseUrl, `/api/agency/reject/${t3.json.action.id}`, { method: 'POST', token: adminToken });
   } finally {
     server.close();
   }
