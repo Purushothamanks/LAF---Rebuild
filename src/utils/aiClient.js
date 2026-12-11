@@ -27,6 +27,7 @@ import {
   runClientRedTeamAudit,
   consolidateLocalTurnAndScan
 } from './realtimeCognitiveEngine.js';
+import { schedulePushUserVaultToSupabase } from './supabaseSync.js';
 
 export function getDeveloperResponse() {
   const responses = [
@@ -1124,6 +1125,7 @@ export function saveLocalConversation(username, convId, title, messages) {
   // 3. Persist safely with self-healing eviction
   const key = `laf_user_db_${username.toLowerCase()}`;
   safeSetUserDb(key, db);
+  schedulePushUserVaultToSupabase(username);
 
   return conv;
 }
@@ -1138,6 +1140,7 @@ export function deleteLocalConversation(username, convId) {
   try {
     idbDeleteConversation(username, convId);
   } catch (e) {}
+  schedulePushUserVaultToSupabase(username);
 }
 
 export async function loadFullConversationFromVault(username, convId) {
@@ -1245,6 +1248,7 @@ export function saveLocalUserMemory(username = '', memoryItem) {
       safeSetUserDb(`laf_user_db_${u}`, db);
     }
   } catch (e) {}
+  schedulePushUserVaultToSupabase(username);
 
   return updated;
 }
@@ -1267,6 +1271,7 @@ export function deleteLocalUserMemory(username = '', memoryId) {
       safeSetUserDb(`laf_user_db_${u}`, db);
     }
   } catch (e) {}
+  schedulePushUserVaultToSupabase(username);
 
   return updated;
 }
@@ -1286,6 +1291,7 @@ export function clearLocalUserMemories(username = '') {
       safeSetUserDb(`laf_user_db_${u}`, db);
     }
   } catch (e) {}
+  schedulePushUserVaultToSupabase(username);
 
   return [];
 }

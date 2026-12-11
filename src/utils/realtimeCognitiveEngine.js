@@ -11,6 +11,8 @@
  *  - #7 Red-Team Shadow Auditor (static + adversarial critic)
  */
 
+import { schedulePushUserVaultToSupabase } from './supabaseSync.js';
+
 export function getClientGeminiKey(customApiKey = '') {
   const k1 = (customApiKey || '').trim();
   if (k1 && (k1.startsWith('AQ.') || k1.startsWith('AIza'))) return k1;
@@ -137,7 +139,7 @@ function saveLocalGraph(username, graph) {
   } catch {}
 }
 
-export function upsertLocalGraphBatch(username = 'user', { nodes = [], edges = [] } = {}) {
+export function upsertLocalGraphBatch(username = 'user', { nodes = [], edges = [] } = {}, { skipCloudSync = false } = {}) {
   const graph = getLocalGraph(username);
   const now = new Date().toISOString();
 
@@ -193,6 +195,9 @@ export function upsertLocalGraphBatch(username = 'user', { nodes = [], edges = [
   });
 
   saveLocalGraph(username, graph);
+  if (!skipCloudSync) {
+    schedulePushUserVaultToSupabase(username);
+  }
   return graph;
 }
 
@@ -201,6 +206,7 @@ export function deleteLocalGraphNode(username = 'user', nodeId) {
   graph.nodes = graph.nodes.filter((n) => n.id !== nodeId);
   graph.edges = graph.edges.filter((e) => e.fromId !== nodeId && e.toId !== nodeId);
   saveLocalGraph(username, graph);
+  schedulePushUserVaultToSupabase(username);
   return graph;
 }
 
@@ -335,6 +341,7 @@ export function dismissLocalProactiveInsight(username = 'user', id) {
     const arr = JSON.parse(localStorage.getItem(insightsKey(username)) || '[]');
     const next = arr.map((i) => (i.id === id ? { ...i, dismissed: true } : i));
     localStorage.setItem(insightsKey(username), JSON.stringify(next));
+    schedulePushUserVaultToSupabase(username);
     return next.filter((i) => !i.dismissed);
   } catch {
     return [];
@@ -368,6 +375,7 @@ Return ONLY JSON:
           createdAt: new Date().toISOString()
         });
         localStorage.setItem(insightsKey(username), JSON.stringify(existing.slice(0, 20)));
+        schedulePushUserVaultToSupabase(username);
       }
     } catch {}
   }

@@ -15,6 +15,7 @@ import HelpFeedbackModal from './components/HelpFeedbackModal';
 import { apiUrl } from './api';
 import { getLocalUserDb, deleteLocalConversation, loadFullConversationFromVault } from './utils/aiClient';
 import { getManualNuanceMode, setManualNuanceMode } from './utils/workflowTelemetry';
+import { pullUserVaultFromSupabase, subscribeUserVaultRealtime } from './utils/supabaseSync';
 import { requestAppFullscreen } from './utils/liveSync';
 
 export default function App() {
@@ -170,6 +171,30 @@ export default function App() {
       setLoadingSession(false);
     }
   }, [token]);
+
+  // 24/7 Supabase Encrypted Cloud Sync: Pull on mount + Live Realtime Subscription across devices
+  useEffect(() => {
+    const activeName = user?.username;
+    if (!activeName) return;
+
+    let cancelled = false;
+    pullUserVaultFromSupabase(activeName).then((res) => {
+      if (!cancelled && res?.synced && !res.empty) {
+        fetchConversations(token, activeName);
+      }
+    });
+
+    const unsubscribe = subscribeUserVaultRealtime(activeName, () => {
+      if (!cancelled) {
+        fetchConversations(token, activeName);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [user?.username]);
 
   const fetchConversations = async (authToken, explicitUsername) => {
     const activeUsername = explicitUsername || user?.username || storedUser;
