@@ -473,7 +473,7 @@ export default function AgentSandbox({
               }}
             >
               <Server style={{ width: '11px', height: '11px' }} />
-              <span>{backendRunning ? 'Running...' : 'Backend Run'}</span>
+              <span>{backendRunning ? 'Running...' : 'Run Code'}</span>
             </button>
           </div>
 
@@ -913,7 +913,7 @@ export default function AgentSandbox({
               gap: '4px'
             }}
           >
-            <Server style={{ width: '12px' }} /> {backendRunning ? 'Running...' : 'Run Backend'}
+            <Server style={{ width: '12px' }} /> {backendRunning ? 'Running...' : 'Run Code'}
           </button>
 
           <button
@@ -935,7 +935,7 @@ export default function AgentSandbox({
               gap: '4px'
             }}
           >
-            <Wrench style={{ width: '12px' }} /> Verify & Fix
+            <Wrench style={{ width: '12px' }} /> Auto-Fix &amp; Run
           </button>
 
           <button

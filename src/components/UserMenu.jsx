@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Settings, HelpCircle, Smartphone, Share2, Trash2, LogOut, Brain, Eye, Bell, Terminal, Compass, Shield } from 'lucide-react';
+import { Settings, HelpCircle, Smartphone, Share2, Trash2, LogOut, Brain, Eye } from 'lucide-react';
 
 export default function UserMenu({
   user,
@@ -9,16 +9,7 @@ export default function UserMenu({
   onClearAllConversations,
   onLogout,
   onOpenMemoryVault,
-  onOpenLiveSymbiosis,
-  onOpenProactiveInsights,
-  onOpenAgency,
-  insightsCount = 0,
-  synthesisMode = false,
-  onToggleSynthesis,
-  redTeamMode = false,
-  onToggleRedTeam,
-  nuanceMode = 'auto',
-  onChangeNuanceMode
+  onOpenLiveSymbiosis
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
@@ -100,7 +91,7 @@ export default function UserMenu({
             <span>Settings</span>
           </button>
 
-          {/* Autonomous 8-Pillar Tools (Cleanly housed in User Menu) */}
+          {/* User-Facing AI Tools (Cleanly housed in User Menu) */}
           {onOpenMemoryVault && (
             <button
               type="button"
@@ -129,110 +120,6 @@ export default function UserMenu({
               <Eye style={{ width: '16px', height: '16px', color: '#60a5fa' }} />
               <span>Live Co-Pilot</span>
             </button>
-          )}
-
-          {onOpenProactiveInsights && (
-            <button
-              type="button"
-              className="user-menu-item"
-              role="menuitem"
-              onClick={() => {
-                setIsOpen(false);
-                onOpenProactiveInsights();
-              }}
-            >
-              <Bell style={{ width: '16px', height: '16px', color: '#fbbf24' }} />
-              <span>Proactive Insights{insightsCount > 0 ? ` (${insightsCount})` : ''}</span>
-            </button>
-          )}
-
-          {onOpenAgency && (
-            <button
-              type="button"
-              className="user-menu-item"
-              role="menuitem"
-              onClick={() => {
-                setIsOpen(false);
-                onOpenAgency();
-              }}
-            >
-              <Terminal style={{ width: '16px', height: '16px', color: '#34d399' }} />
-              <span>Workspace Agency</span>
-            </button>
-          )}
-
-          {(onToggleSynthesis || onToggleRedTeam || onChangeNuanceMode) && (
-            <div style={{ padding: '6px 10px', borderTop: '1px solid var(--ds-border)', borderBottom: '1px solid var(--ds-border)', margin: '4px 0', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <div style={{ display: 'flex', gap: '6px' }}>
-                {onToggleSynthesis && (
-                  <button
-                    type="button"
-                    onClick={onToggleSynthesis}
-                    style={{
-                      flex: 1,
-                      padding: '4px 6px',
-                      borderRadius: '6px',
-                      fontSize: '0.72rem',
-                      fontWeight: '600',
-                      cursor: 'pointer',
-                      border: `1px solid ${synthesisMode ? 'rgba(168,85,247,0.55)' : 'var(--ds-border)'}`,
-                      background: synthesisMode ? 'rgba(168,85,247,0.2)' : 'transparent',
-                      color: synthesisMode ? '#d8b4fe' : 'var(--ds-text-secondary)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '4px'
-                    }}
-                  >
-                    <Compass style={{ width: '12px' }} /> Synthesis
-                  </button>
-                )}
-                {onToggleRedTeam && (
-                  <button
-                    type="button"
-                    onClick={onToggleRedTeam}
-                    style={{
-                      flex: 1,
-                      padding: '4px 6px',
-                      borderRadius: '6px',
-                      fontSize: '0.72rem',
-                      fontWeight: '600',
-                      cursor: 'pointer',
-                      border: `1px solid ${redTeamMode ? 'rgba(16,185,129,0.55)' : 'var(--ds-border)'}`,
-                      background: redTeamMode ? 'rgba(16,185,129,0.2)' : 'transparent',
-                      color: redTeamMode ? '#6ee7b7' : 'var(--ds-text-secondary)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '4px'
-                    }}
-                  >
-                    <Shield style={{ width: '12px' }} /> Red-Team
-                  </button>
-                )}
-              </div>
-              {onChangeNuanceMode && (
-                <select
-                  value={nuanceMode}
-                  onChange={(e) => onChangeNuanceMode(e.target.value)}
-                  aria-label="Nuance mode"
-                  style={{
-                    width: '100%',
-                    padding: '4px 8px',
-                    borderRadius: '6px',
-                    fontSize: '0.73rem',
-                    background: 'var(--ds-bg-card)',
-                    border: '1px solid var(--ds-border)',
-                    color: 'var(--ds-text-primary)'
-                  }}
-                >
-                  <option value="auto">Nuance: Auto</option>
-                  <option value="urgent">Nuance: Urgent Debug</option>
-                  <option value="deep">Nuance: Deep Design</option>
-                  <option value="creative">Nuance: Creative Flow</option>
-                </select>
-              )}
-            </div>
           )}
 
           {/* Help & Feedback Option */}

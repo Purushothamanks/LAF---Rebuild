@@ -10,10 +10,23 @@ const {
   listActions
 } = require('../services/agencyEngine');
 
+function adminOnlyMiddleware(req, res, next) {
+  const allowed = (process.env.LAF_ADMIN_USER || 'purushothaman')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  if (!allowed.includes(String(req.username || '').trim().toLowerCase())) {
+    return res.status(403).json({ error: 'Workspace Agency is restricted to the platform administrator.' });
+  }
+  next();
+}
+
+router.use(authMiddleware, adminOnlyMiddleware);
+
 /**
  * GET /api/agency/catalog
  */
-router.get('/catalog', authMiddleware, (req, res) => {
+router.get('/catalog', (req, res) => {
   res.json({
     success: true,
     workspaceRoots: getAllowedRoots(),
@@ -24,7 +37,7 @@ router.get('/catalog', authMiddleware, (req, res) => {
 /**
  * GET /api/agency/actions
  */
-router.get('/actions', authMiddleware, async (req, res) => {
+router.get('/actions', async (req, res) => {
   try {
     const actions = await listActions(req.username, 30);
     res.json({ success: true, actions });
@@ -36,7 +49,7 @@ router.get('/actions', authMiddleware, async (req, res) => {
 /**
  * POST /api/agency/propose
  */
-router.post('/propose', authMiddleware, async (req, res) => {
+router.post('/propose', async (req, res) => {
   try {
     const { actionType, params = {}, autoRunSafe = true } = req.body || {};
     const action = await proposeAction({
@@ -54,7 +67,7 @@ router.post('/propose', authMiddleware, async (req, res) => {
 /**
  * POST /api/agency/approve/:id
  */
-router.post('/approve/:id', authMiddleware, async (req, res) => {
+router.post('/approve/:id', async (req, res) => {
   try {
     const action = await approveAction(req.username, req.params.id);
     res.json({ success: true, action });
@@ -66,7 +79,7 @@ router.post('/approve/:id', authMiddleware, async (req, res) => {
 /**
  * POST /api/agency/reject/:id
  */
-router.post('/reject/:id', authMiddleware, async (req, res) => {
+router.post('/reject/:id', async (req, res) => {
   try {
     const ok = await rejectAction(req.username, req.params.id);
     res.json({ success: ok });
