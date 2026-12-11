@@ -23,6 +23,12 @@ export default function AgencyPanel({ isOpen, onClose, token }) {
         fetch(apiUrl('/api/agency/catalog'), { headers: { 'Authorization': `Bearer ${token}` } }),
         fetch(apiUrl('/api/agency/actions'), { headers: { 'Authorization': `Bearer ${token}` } })
       ]);
+      const catCt = catRes.headers.get('content-type') || '';
+      const actCt = actRes.headers.get('content-type') || '';
+      if (!catCt.includes('application/json') || !actCt.includes('application/json')) {
+        setErrorMsg('Workspace Agency requires the Node backend (`npm start` locally or a connected backend URL).');
+        return;
+      }
       const catData = await catRes.json();
       const actData = await actRes.json();
       if (catData.success) setWorkspaceRoots(catData.workspaceRoots || []);

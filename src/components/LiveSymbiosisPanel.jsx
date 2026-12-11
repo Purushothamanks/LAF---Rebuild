@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Monitor, Camera, Eye, EyeOff, Pause, Play, Send, X, AlertTriangle, Sparkles } from 'lucide-react';
 import { apiUrl } from '../api';
+import { analyzeLiveFrameClient } from '../utils/realtimeCognitiveEngine';
 
 /**
  * Live Multimodal Symbiosis Co-Pilot (#1)
@@ -100,24 +101,41 @@ export default function LiveSymbiosisPanel({
     setStatusText('Analyzing frame...');
     try {
       const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-      const res = await fetch(apiUrl('/api/vision/analyze-frame'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
+      let data = null;
+      try {
+        const res = await fetch(apiUrl('/api/vision/analyze-frame'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            imageBase64: dataUrl,
+            mimeType: 'image/jpeg',
+            source: sourceMode,
+            userNote,
+            recentObservations: observations.slice(0, 3).map((o) => o.observation),
+            customApiKey
+          })
+        });
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          data = await res.json();
+        }
+      } catch {}
+
+      if (!data) {
+        data = await analyzeLiveFrameClient({
           imageBase64: dataUrl,
           mimeType: 'image/jpeg',
           source: sourceMode,
           userNote,
           recentObservations: observations.slice(0, 3).map((o) => o.observation),
           customApiKey
-        })
-      });
+        });
+      }
 
-      const data = await res.json();
-      if (res.ok && data.success) {
+      if (data && data.success) {
         if (data.observation) {
           setObservations((prev) => [{
             id: `${Date.now()}`,

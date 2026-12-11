@@ -7,14 +7,15 @@ import {
 } from 'lucide-react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
-import { apiUrl } from '../api';
+import { apiUrl, getApiBase } from '../api';
 import { generateRealtimeResponse, saveLocalConversation, isImageQuery, saveLocalUserMemory } from '../utils/aiClient';
 import { extractUserMemories } from '../utils/userMemoryEngine';
 import AgentSandbox from './AgentSandbox';
 import LafCanvas from './LafCanvas';
 import LiveSymbiosisPanel from './LiveSymbiosisPanel';
 import AgencyPanel from './AgencyPanel';
-import { createWorkflowTracker, getManualNuanceMode, setManualNuanceMode } from '../utils/workflowTelemetry';
+import { createWorkflowTracker } from '../utils/workflowTelemetry';
+import { getLocalProactiveInsights, dismissLocalProactiveInsight, consolidateLocalTurnAndScan } from '../utils/realtimeCognitiveEngine';
 import { executeAgentTask, extractCodeArtifacts, extractCanvasArtifact, shouldAutoOpenCanvas, isComplexAgentTask, isDocumentCreationRequest, extractDocumentExcerpt } from '../utils/agentEngine';
 
 if (typeof window !== 'undefined') {
@@ -290,7 +291,16 @@ export default function ChatView({
   messages,
   setMessages,
   fetchConversations,
-  onOpenMemoryVault
+  onOpenMemoryVault,
+  synthesisMode = false,
+  redTeamMode = false,
+  isLiveSymbiosisOpen = false,
+  setIsLiveSymbiosisOpen = () => {},
+  isAgencyOpen = false,
+  setIsAgencyOpen = () => {},
+  isProactiveOpen = false,
+  setIsProactiveOpen = () => {},
+  onInsightsCountChange
 }) {
   const [inputPrompt, setInputPrompt] = useState('');
   const [attachment, setAttachment] = useState(null);
@@ -315,12 +325,6 @@ export default function ChatView({
   const [isStreaming, setIsStreaming] = useState(false);
 
   // LAF 8-Pillar Autonomous Mode States
-  const [synthesisMode, setSynthesisMode] = useState(false);
-  const [redTeamMode, setRedTeamMode] = useState(false);
-  const [nuanceMode, setNuanceMode] = useState(() => getManualNuanceMode());
-  const [isLiveSymbiosisOpen, setIsLiveSymbiosisOpen] = useState(false);
-  const [isAgencyOpen, setIsAgencyOpen] = useState(false);
-  const [isProactiveOpen, setIsProactiveOpen] = useState(false);
   const [proactiveInsights, setProactiveInsights] = useState([]);
   const workflowTrackerRef = useRef(createWorkflowTracker());
 
@@ -329,14 +333,26 @@ export default function ChatView({
   const [editingText, setEditingText] = useState('');
   const [snappingIndices, setSnappingIndices] = useState([]);
 
-  // Fetch Proactive Insights (#3) & connect /ws/live channel when authenticated
   useEffect(() => {
+    if (typeof onInsightsCountChange === 'function') {
+      onInsightsCountChange(proactiveInsights.length);
+    }
+  }, [proactiveInsights.length]);
+
+  // Fetch Proactive Insights (#3) & connect /ws/live channel when backend is active
+  useEffect(() => {
+    const localInsights = getLocalProactiveInsights(user?.username);
+    setProactiveInsights(localInsights);
     if (!token) return;
+
     let ws = null;
     fetch(apiUrl('/api/proactive/insights'), {
       headers: { 'Authorization': `Bearer ${token}` }
     })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        const ct = r.headers.get('content-type') || '';
+        return r.ok && ct.includes('application/json') ? r.json() : null;
+      })
       .then((data) => {
         if (data && data.success && Array.isArray(data.insights)) {
           setProactiveInsights(data.insights);
@@ -344,31 +360,34 @@ export default function ChatView({
       })
       .catch(() => {});
 
-    try {
-      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${proto}//${window.location.host}/ws/live?token=${encodeURIComponent(token)}`;
-      ws = new WebSocket(wsUrl);
-      ws.onmessage = (evt) => {
-        try {
-          const msg = JSON.parse(evt.data);
-          if (msg.type === 'proactive_insights' && Array.isArray(msg.insights)) {
-            setProactiveInsights((prev) => {
-              const ids = new Set(prev.map((p) => p.id));
-              const added = msg.insights.filter((i) => !ids.has(i.id));
-              return [...added, ...prev].slice(0, 20);
-            });
-          }
-        } catch {}
-      };
-    } catch {}
+    const isLocalHost = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    if (getApiBase() || isLocalHost) {
+      try {
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const base = getApiBase() ? getApiBase().replace(/^http/, 'ws') : `${proto}//${window.location.host}`;
+        ws = new WebSocket(`${base}/ws/live?token=${encodeURIComponent(token)}`);
+        ws.onmessage = (evt) => {
+          try {
+            const msg = JSON.parse(evt.data);
+            if (msg.type === 'proactive_insights' && Array.isArray(msg.insights)) {
+              setProactiveInsights((prev) => {
+                const ids = new Set(prev.map((p) => p.id));
+                const added = msg.insights.filter((i) => !ids.has(i.id));
+                return [...added, ...prev].slice(0, 20);
+              });
+            }
+          } catch {}
+        };
+      } catch {}
+    }
 
     return () => {
       try { if (ws) ws.close(); } catch {}
     };
-  }, [token]);
+  }, [token, user?.username]);
 
   const handleDismissInsight = async (insightId) => {
-    setProactiveInsights((prev) => prev.filter((i) => i.id !== insightId));
+    setProactiveInsights(dismissLocalProactiveInsight(user?.username, insightId));
     if (!token) return;
     try {
       await fetch(apiUrl('/api/proactive/dismiss'), {
@@ -380,18 +399,34 @@ export default function ChatView({
   };
 
   const handleRunWorkspaceScan = async () => {
-    if (!token) return;
-    try {
-      const res = await fetch(apiUrl('/api/proactive/scan'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ recentPrompt: messages[messages.length - 1]?.content || '', customApiKey })
+    const lastPrompt = messages[messages.length - 1]?.content || '';
+    let updatedFromBackend = false;
+    if (token) {
+      try {
+        const res = await fetch(apiUrl('/api/proactive/scan'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ recentPrompt: lastPrompt, customApiKey })
+        });
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          const data = await res.json();
+          if (data.success && Array.isArray(data.insights)) {
+            setProactiveInsights(data.insights);
+            updatedFromBackend = true;
+          }
+        }
+      } catch {}
+    }
+    if (!updatedFromBackend && lastPrompt) {
+      const updated = await consolidateLocalTurnAndScan({
+        username: user?.username,
+        prompt: lastPrompt,
+        assistantText: '',
+        customApiKey
       });
-      const data = await res.json();
-      if (res.ok && data.success && Array.isArray(data.insights)) {
-        setProactiveInsights(data.insights);
-      }
-    } catch {}
+      setProactiveInsights(updated);
+    }
   };
 
   // Stop Controller and Streaming Interval Refs
@@ -1065,6 +1100,7 @@ export default function ChatView({
         let artifacts = [];
         let milestones = null;
         let executionTimeMs = null;
+        let extraClientMeta = {};
 
         if (isAgentMode && isComplexAgentTask(textToSend)) {
           const agentTask = await executeAgentTask({
@@ -1085,15 +1121,24 @@ export default function ChatView({
             history: baseHistory,
             customApiKey,
             username: user?.username || 'User',
-            attachment: currentAttachment
+            attachment: currentAttachment,
+            telemetry,
+            synthesisMode,
+            redTeamMode
           });
           aiResultText = res.text;
           providerName = res.provider;
           artifacts = extractCodeArtifacts(res.text);
+          extraClientMeta = {
+            auditReport: res.auditReport || null,
+            nuanceLabel: res.nuanceLabel || null,
+            nuanceState: res.nuanceState || null
+          };
+          setProactiveInsights(getLocalProactiveInsights(user?.username));
         }
 
         if (!abortControllerRef.current?.signal?.aborted) {
-          await streamTextResponse(aiResultText, providerName, newHistory, artifacts, milestones, executionTimeMs, textToSend);
+          await streamTextResponse(aiResultText, providerName, newHistory, artifacts, milestones, executionTimeMs, textToSend, extraClientMeta);
         }
       } catch (clientAiErr) {
         setLoading(false);

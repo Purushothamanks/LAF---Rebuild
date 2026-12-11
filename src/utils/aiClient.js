@@ -20,6 +20,13 @@ import {
   scanHistoryForUserMemories,
   buildMemoryRecallResponse
 } from './userMemoryEngine.js';
+import {
+  queryLocalGraphFormatted,
+  calibrateLocalNuance,
+  runClientSynthesis,
+  runClientRedTeamAudit,
+  consolidateLocalTurnAndScan
+} from './realtimeCognitiveEngine.js';
 
 export function getDeveloperResponse() {
   const responses = [
@@ -79,13 +86,14 @@ CRITICAL INSTRUCTIONS:
 - NEVER state "I don't have permission to access your information", "I do not have access to your personal files", or "As an AI I cannot remember".
 - When the user asks "tell about me", "what did you know about me", or asks for insights on their resume/profile, summarize their profile, skills, projects, and background warmly and concisely using the learned context memory provided below.`;
 
-export function getEffectiveSystemInstruction(username = '') {
+export function getEffectiveSystemInstruction(username = '', options = {}) {
   const now = new Date();
   const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   const year = now.getFullYear();
 
   let customDirectivesText = '';
   let userMemoriesText = '';
+  let graphText = '';
   if (typeof window !== 'undefined') {
     try {
       const key = `laf_directives_${(username || 'default').toLowerCase()}`;
@@ -104,12 +112,21 @@ export function getEffectiveSystemInstruction(username = '') {
         userMemoriesText = formatUserMemoriesForPrompt(mems);
       }
     } catch (e) {}
+
+    try {
+      graphText = queryLocalGraphFormatted(username, options?.prompt || '', 8);
+    } catch (e) {}
   }
+  const nuance = calibrateLocalNuance({ prompt: options?.prompt || '', telemetry: options?.telemetry || {} });
   const dynamicInstruction = LAF_SYSTEM_INSTRUCTION.replace(
     '5. TEMPORAL GROUNDING: Current year is 2026.',
     `5. TEMPORAL GROUNDING: Current year is ${year} | Current date is ${dateStr}. Always use this exact current date when citing document timestamps or temporal milestones.`
   );
-  return dynamicInstruction + (userMemoriesText ? '\n' + userMemoriesText : '') + customDirectivesText;
+  return dynamicInstruction +
+    (userMemoriesText ? '\n' + userMemoriesText : '') +
+    (graphText ? '\n' + graphText : '') +
+    customDirectivesText +
+    (nuance.directive ? '\n\n' + nuance.directive : '');
 }
 
 export function isIdentityQuery(prompt = '') {
@@ -588,7 +605,7 @@ export const CANDIDATE_GEMINI_MODELS = Object.freeze([
 /**
  * Call Google Gemini API directly with multi-model automatic failover and multimodal attachment support
  */
-async function callGeminiApi({ prompt, history, apiKey, username = '', attachment = null }) {
+async function callGeminiApi({ prompt, history, apiKey, username = '', attachment = null, telemetry = {} }) {
   const contents = [];
   if (Array.isArray(history) && history.length > 0) {
     history.slice(-8).forEach(h => {
@@ -644,7 +661,7 @@ async function callGeminiApi({ prompt, history, apiKey, username = '', attachmen
 
   const body = {
     systemInstruction: {
-      parts: [{ text: getEffectiveSystemInstruction(username) }]
+      parts: [{ text: getEffectiveSystemInstruction(username, { prompt: userPrompt, telemetry }) }]
     },
     contents,
     generationConfig: {
@@ -696,8 +713,18 @@ async function callGeminiApi({ prompt, history, apiKey, username = '', attachmen
 /**
  * Generate real-time AI response directly from client
  */
-export async function generateRealtimeResponse({ prompt, history = [], customApiKey = '', username = 'User', attachment = null }) {
+export async function generateRealtimeResponse({
+  prompt,
+  history = [],
+  customApiKey = '',
+  username = 'User',
+  attachment = null,
+  telemetry = {},
+  synthesisMode = false,
+  redTeamMode = false
+}) {
   const cleanPrompt = (prompt || '').trim();
+  const nuance = calibrateLocalNuance({ prompt: cleanPrompt, telemetry });
 
   // Autonomous User Context Memory Extraction (Client-Side)
   try {
@@ -784,21 +811,58 @@ export async function generateRealtimeResponse({ prompt, history = [], customApi
 
   if (candidateGeminiKey) {
     try {
-      const geminiRes = await callGeminiApi({
-        prompt: cleanPrompt,
-        history,
-        apiKey: candidateGeminiKey,
-        username,
-        attachment
-      });
+      let draftRes = null;
+      if (synthesisMode && !attachment) {
+        const graphFormatted = queryLocalGraphFormatted(username, cleanPrompt, 8);
+        draftRes = await runClientSynthesis({
+          prompt: cleanPrompt,
+          graphFormatted,
+          customApiKey: candidateGeminiKey
+        });
+      }
 
-      let provider = geminiRes.provider || 'LAF 1.0 Lite';
+      if (!draftRes) {
+        draftRes = await callGeminiApi({
+          prompt: cleanPrompt,
+          history,
+          apiKey: candidateGeminiKey,
+          username,
+          attachment,
+          telemetry
+        });
+      }
+
+      let finalText = draftRes.text || draftRes;
+      let provider = draftRes.provider || 'LAF 1.0 Lite';
       if (attachment?.isImage) provider = 'LAF 1.0 Vision Engine';
       else if (attachment) provider = 'LAF 1.0 Document Core';
 
+      let auditReport = null;
+      if (redTeamMode) {
+        const audited = await runClientRedTeamAudit({
+          prompt: cleanPrompt,
+          draftText: finalText,
+          customApiKey: candidateGeminiKey
+        });
+        finalText = audited.finalText;
+        auditReport = audited.auditReport;
+        if (auditReport?.patched) provider = `${provider} • Red-Team Patched`;
+      }
+
+      // Async real-time Knowledge Graph & Anticipatory Insights update in browser
+      consolidateLocalTurnAndScan({
+        username,
+        prompt: cleanPrompt,
+        assistantText: finalText,
+        customApiKey: candidateGeminiKey
+      }).catch(() => {});
+
       return {
-        text: geminiRes.text || geminiRes,
-        provider
+        text: finalText,
+        provider,
+        auditReport,
+        nuanceState: nuance.state,
+        nuanceLabel: nuance.label
       };
     } catch (geminiErr) {
       console.warn('LAF Engine candidate chain note:', geminiErr.message);
