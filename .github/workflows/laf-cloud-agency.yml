@@ -1,0 +1,72 @@
+name: LAF Cloud Agency CI & Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_hosting:
+        description: 'Deploy built dist/ to Firebase Hosting (lafsai)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run LAF Backend & API Test Suite
+        run: npm test
+
+      - name: Build Production Frontend
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-bundle
+          path: dist
+
+  deploy_hosting:
+    needs: verify
+    if: ${{ inputs.deploy_hosting == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-bundle
+          path: dist
+
+      - name: Checkout config for firebase.json
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            firebase.json
+            .firebaserc
+
+      - name: Deploy to Firebase Hosting (lafsai)
+        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LAFSAI != '' }}
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LAFSAI }}
+          channelId: live
+          projectId: lafsai

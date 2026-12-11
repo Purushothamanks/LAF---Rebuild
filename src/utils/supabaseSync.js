@@ -176,6 +176,8 @@ export async function collectLocalVaultSnapshot(username) {
   const memories = safeJsonParse(localStorage.getItem(`laf_context_memories_${u}`) || '[]', []);
   const directives = safeJsonParse(localStorage.getItem(`laf_directives_${u}`) || '[]', []);
   const insights = safeJsonParse(localStorage.getItem(`laf_proactive_v1_${u}`) || '[]', []);
+  const cloudAgencyConfig = safeJsonParse(localStorage.getItem(`laf_cloud_agency_cfg_${u}`) || 'null', null);
+  const cloudAgencyActions = safeJsonParse(localStorage.getItem(`laf_cloud_agency_actions_${u}`) || '[]', []);
 
   // Also include localStorage conversations if IndexedDB was not populated yet
   const lsDb = safeJsonParse(localStorage.getItem(`laf_user_db_${u}`) || 'null', null);
@@ -193,7 +195,9 @@ export async function collectLocalVaultSnapshot(username) {
     knowledgeGraph: graph,
     contextMemories: Array.isArray(memories) ? memories : [],
     directives: Array.isArray(directives) ? directives : [],
-    proactiveInsights: Array.isArray(insights) ? insights : []
+    proactiveInsights: Array.isArray(insights) ? insights : [],
+    cloudAgencyConfig,
+    cloudAgencyActions: Array.isArray(cloudAgencyActions) ? cloudAgencyActions.slice(0, 30) : []
   };
 }
 
@@ -267,6 +271,27 @@ async function applyCloudSnapshot(username, cloudData) {
     const localDir = safeJsonParse(localStorage.getItem(`laf_directives_${u}`) || '[]', []);
     const merged = Array.from(new Set([...localDir, ...cloudData.directives]));
     localStorage.setItem(`laf_directives_${u}`, JSON.stringify(merged));
+  }
+
+  // 6. Merge 24/7 Cloud Agency Config & Audit Queue
+  if (cloudData.cloudAgencyConfig && typeof cloudData.cloudAgencyConfig === 'object') {
+    const localCfg = safeJsonParse(localStorage.getItem(`laf_cloud_agency_cfg_${u}`) || '{}', {});
+    if (!localCfg.githubToken && cloudData.cloudAgencyConfig.githubToken) {
+      localStorage.setItem(`laf_cloud_agency_cfg_${u}`, JSON.stringify(cloudData.cloudAgencyConfig));
+    }
+  }
+  if (Array.isArray(cloudData.cloudAgencyActions) && cloudData.cloudAgencyActions.length > 0) {
+    const localActs = safeJsonParse(localStorage.getItem(`laf_cloud_agency_actions_${u}`) || '[]', []);
+    const byId = new Map();
+    [...cloudData.cloudAgencyActions, ...localActs].forEach((a) => {
+      if (!a?.id) return;
+      const cur = byId.get(a.id);
+      byId.set(a.id, cur && cur.status !== 'pending' ? cur : a);
+    });
+    const mergedActs = Array.from(byId.values())
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+      .slice(0, 30);
+    localStorage.setItem(`laf_cloud_agency_actions_${u}`, JSON.stringify(mergedActs));
   }
 
   return true;

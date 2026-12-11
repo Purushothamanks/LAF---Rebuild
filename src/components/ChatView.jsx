@@ -2246,6 +2246,7 @@ export default function ChatView({
         isOpen={isAgencyOpen}
         onClose={() => setIsAgencyOpen(false)}
         token={token}
+        username={user?.username || 'User'}
       />
 
     </div>
