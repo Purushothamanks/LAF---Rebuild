@@ -5,6 +5,7 @@ import {
   Monitor, Tablet, Smartphone, X, Trash2, Server, Wrench
 } from 'lucide-react';
 import { apiUrl } from '../api';
+import { runBrowserSandbox, callBrowserGemini } from '../utils/realtimeCognitiveEngine';
 
 /**
  * Sandboxed In-Browser Execution & Live Preview Engine for LAF AI
@@ -289,31 +290,61 @@ export default function AgentSandbox({
     }]);
 
     try {
-      const endpoint = autoFix ? '/api/sandbox/verify-fix' : '/api/sandbox/run';
-      const res = await fetch(apiUrl(endpoint), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ language: lang, code })
-      });
-      const data = await res.json();
-      const result = autoFix ? data.result : data.result;
-      if (!res.ok || !data.success || !result) {
-        setHasError(true);
-        setLogs(prev => [...prev, {
-          type: 'error',
-          text: data.error || 'Backend sandbox request failed.',
-          time: new Date().toLocaleTimeString()
-        }]);
-        return;
+      let result = null;
+      let verified = false;
+      let attemptsCount = 1;
+
+      try {
+        const endpoint = autoFix ? '/api/sandbox/verify-fix' : '/api/sandbox/run';
+        const res = await fetch(apiUrl(endpoint), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ language: lang, code })
+        });
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          const data = await res.json();
+          if (data.success && data.result) {
+            result = data.result;
+            verified = Boolean(data.verified);
+            attemptsCount = data.attempts?.length || 1;
+          }
+        }
+      } catch {}
+
+      // Browser Real-Time Sandbox Fallback (Isolated JS Web Worker / Pyodide WASM)
+      if (!result) {
+        let currentCode = code;
+        for (let attempt = 1; attempt <= (autoFix ? 2 : 1); attempt++) {
+          attemptsCount = attempt;
+          result = await runBrowserSandbox({ language: lang, code: currentCode });
+          if (result.exitCode === 0) {
+            verified = true;
+            break;
+          }
+          if (autoFix && attempt === 1) {
+            const fix = await callBrowserGemini({
+              tier: 'flash',
+              temperature: 0.2,
+              systemPrompt: `Fix the ${lang} code based on stderr. Return ONLY raw runnable code without markdown fences.`,
+              userPrompt: `CODE:\n${currentCode}\n\nERROR:\n${result.stderr}`
+            });
+            if (fix?.text) {
+              currentCode = fix.text.replace(/^```[a-z0-9_-]*\n/i, '').replace(/```$/i, '').trim();
+              continue;
+            }
+          }
+          break;
+        }
       }
 
       const outEntries = [];
       outEntries.push({
         type: result.exitCode === 0 ? 'log' : 'error',
-        text: `[${result.driver}] exit=${result.exitCode} (${result.durationMs}ms)${autoFix ? ` | verified=${Boolean(data.verified)} (${data.attempts?.length || 1} attempt(s))` : ''}`,
+        text: `[${result.driver}] exit=${result.exitCode} (${result.durationMs}ms)${autoFix ? ` | verified=${verified} (${attemptsCount} attempt(s))` : ''}`,
         time: new Date().toLocaleTimeString()
       });
       if (result.stdout) {

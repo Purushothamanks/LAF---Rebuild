@@ -14,6 +14,7 @@ import DownloadAppModal from './components/DownloadAppModal';
 import HelpFeedbackModal from './components/HelpFeedbackModal';
 import { apiUrl } from './api';
 import { getLocalUserDb, deleteLocalConversation, loadFullConversationFromVault } from './utils/aiClient';
+import { getManualNuanceMode, setManualNuanceMode } from './utils/workflowTelemetry';
 import { requestAppFullscreen } from './utils/liveSync';
 
 export default function App() {
@@ -45,6 +46,15 @@ export default function App() {
   const [conversations, setConversations] = useState([]);
   const [activeConvId, setActiveConvId] = useState(null);
   const [messages, setMessages] = useState([]);
+
+  // 8-Pillar Autonomous Tools & Mode State (housed cleanly in UserMenu, zero chat clutter)
+  const [synthesisMode, setSynthesisMode] = useState(false);
+  const [redTeamMode, setRedTeamMode] = useState(false);
+  const [nuanceMode, setNuanceMode] = useState(() => getManualNuanceMode());
+  const [isLiveSymbiosisOpen, setIsLiveSymbiosisOpen] = useState(false);
+  const [isAgencyOpen, setIsAgencyOpen] = useState(false);
+  const [isProactiveOpen, setIsProactiveOpen] = useState(false);
+  const [insightsCount, setInsightsCount] = useState(0);
 
   // Sync theme attribute to HTML root element and update meta theme-color whenever theme changes
   useEffect(() => {
@@ -378,6 +388,17 @@ export default function App() {
           onOpenHelpFeedback={() => setIsHelpFeedbackOpen(true)}
           onClearAllConversations={handleClearAllConversations}
           onLogout={handleLogout}
+          onOpenMemoryVault={() => setActiveTab('memory')}
+          onOpenLiveSymbiosis={() => { setActiveTab('chat'); setIsLiveSymbiosisOpen(true); }}
+          onOpenProactiveInsights={() => { setActiveTab('chat'); setIsProactiveOpen(true); }}
+          onOpenAgency={() => { setActiveTab('chat'); setIsAgencyOpen(true); }}
+          insightsCount={insightsCount}
+          synthesisMode={synthesisMode}
+          onToggleSynthesis={() => setSynthesisMode(v => !v)}
+          redTeamMode={redTeamMode}
+          onToggleRedTeam={() => setRedTeamMode(v => !v)}
+          nuanceMode={nuanceMode}
+          onChangeNuanceMode={(mode) => { setNuanceMode(mode); setManualNuanceMode(mode); }}
         />
       )}
 
@@ -426,6 +447,15 @@ export default function App() {
               setMessages={setMessages}
               fetchConversations={() => fetchConversations(token, user?.username)}
               onOpenMemoryVault={() => setActiveTab('memory')}
+              synthesisMode={synthesisMode}
+              redTeamMode={redTeamMode}
+              isLiveSymbiosisOpen={isLiveSymbiosisOpen}
+              setIsLiveSymbiosisOpen={setIsLiveSymbiosisOpen}
+              isAgencyOpen={isAgencyOpen}
+              setIsAgencyOpen={setIsAgencyOpen}
+              isProactiveOpen={isProactiveOpen}
+              setIsProactiveOpen={setIsProactiveOpen}
+              onInsightsCountChange={setInsightsCount}
             />
           )}
           {activeTab === 'media' && <div style={{ paddingTop: '60px', height: '100%' }}><MediaStudio token={token} /></div>}

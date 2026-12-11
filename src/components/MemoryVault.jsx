@@ -14,6 +14,7 @@ import {
   clearLocalUserMemories 
 } from '../utils/aiClient';
 import { CATEGORIES } from '../utils/userMemoryEngine';
+import { getLocalGraph, upsertLocalGraphBatch, deleteLocalGraphNode } from '../utils/realtimeCognitiveEngine';
 import AgentSandbox from './AgentSandbox';
 
 export default function MemoryVault({ user, token, onBackToChat }) {
@@ -68,17 +69,25 @@ export default function MemoryVault({ user, token, onBackToChat }) {
   const [newNodeSummary, setNewNodeSummary] = useState('');
 
   const loadKnowledgeGraph = async () => {
+    const local = getLocalGraph(user?.username);
+    setGraphNodes(local.nodes || []);
+    setGraphEdges(local.edges || []);
+    setGraphEvents(local.events || []);
+
     if (!token) return;
     setGraphLoading(true);
     try {
       const res = await fetch(apiUrl('/api/memory/graph'), {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setGraphNodes(data.nodes || []);
-        setGraphEdges(data.edges || []);
-        setGraphEvents(data.events || []);
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        if (data.success) {
+          setGraphNodes(data.nodes || []);
+          setGraphEdges(data.edges || []);
+          setGraphEvents(data.events || []);
+        }
       }
     } catch {}
     finally {
@@ -94,45 +103,68 @@ export default function MemoryVault({ user, token, onBackToChat }) {
 
   const handleAddGraphNode = async (e) => {
     e.preventDefault();
-    if (!newNodeLabel.trim() || !token) return;
+    if (!newNodeLabel.trim()) return;
     setGraphLoading(true);
+    const localUpdated = upsertLocalGraphBatch(user?.username, {
+      nodes: [{
+        kind: newNodeKind,
+        label: newNodeLabel.trim(),
+        summary: newNodeSummary.trim() || newNodeLabel.trim()
+      }]
+    });
+    setGraphNodes(localUpdated.nodes || []);
+    setGraphEdges(localUpdated.edges || []);
+
     try {
-      const res = await fetch(apiUrl('/api/memory/graph/node'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          kind: newNodeKind,
-          label: newNodeLabel.trim(),
-          summary: newNodeSummary.trim() || newNodeLabel.trim()
-        })
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setGraphNodes(data.nodes || []);
-        setGraphEdges(data.edges || []);
-        setGraphEvents(data.events || []);
-        setNewNodeLabel('');
-        setNewNodeSummary('');
+      if (token) {
+        const res = await fetch(apiUrl('/api/memory/graph/node'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            kind: newNodeKind,
+            label: newNodeLabel.trim(),
+            summary: newNodeSummary.trim() || newNodeLabel.trim()
+          })
+        });
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          const data = await res.json();
+          if (data.success) {
+            setGraphNodes(data.nodes || []);
+            setGraphEdges(data.edges || []);
+            setGraphEvents(data.events || []);
+          }
+        }
       }
+      setNewNodeLabel('');
+      setNewNodeSummary('');
     } finally {
       setGraphLoading(false);
     }
   };
 
   const handleDeleteGraphNode = async (id) => {
+    const localUpdated = deleteLocalGraphNode(user?.username, id);
+    setGraphNodes(localUpdated.nodes || []);
+    setGraphEdges(localUpdated.edges || []);
     if (!token) return;
-    const res = await fetch(apiUrl(`/api/memory/graph/node/${encodeURIComponent(id)}`), {
-      method: 'DELETE',
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
-    const data = await res.json();
-    if (res.ok && data.success) {
-      setGraphNodes(data.nodes || []);
-      setGraphEdges(data.edges || []);
-    }
+    try {
+      const res = await fetch(apiUrl(`/api/memory/graph/node/${encodeURIComponent(id)}`), {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        if (data.success) {
+          setGraphNodes(data.nodes || []);
+          setGraphEdges(data.edges || []);
+        }
+      }
+    } catch {}
   };
 
   // Extract all artifacts from local database
