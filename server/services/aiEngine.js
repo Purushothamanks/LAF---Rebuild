@@ -4,6 +4,12 @@ const { formatUserMemoriesForPrompt } = require('./userMemoryEngine');
 const { searchCustomKnowledge } = require('./customKnowledge');
 const { searchWebGrounding } = require('./webSearch');
 const { getRagContext } = require('./ragEngine');
+const { queryRelevantGraph } = require('./knowledgeGraph');
+const { calibrateNuance } = require('./nuanceEngine');
+const { runCrossDomainSynthesis } = require('./synthesisEngine');
+const { auditGeneratedResponse } = require('./redTeamAuditor');
+const { runInSandbox } = require('./sandboxEngine');
+const { collectCandidateKeys } = require('./llmHelper');
 
 function getSystemPrompt() {
   const now = new Date();
@@ -938,7 +944,18 @@ function detectOptimalModel(prompt = '') {
 /**
  * Rebuilt Clean AI Engine: 24/7 Auto-Switching Architecture + Local Ollama AI Platform + FLUX.1 Image Engine
  */
-async function generateResponse({ username, prompt, history = [], selectedModel = 'auto', customApiKey = '', attachment = null }) {
+async function generateResponse({
+  username,
+  prompt,
+  history = [],
+  selectedModel = 'auto',
+  customApiKey = '',
+  attachment = null,
+  telemetry = {},
+  synthesisMode = false,
+  redTeamMode = false,
+  sandboxVerify = false
+}) {
   let cleanPrompt = (prompt || '').trim();
   if (!cleanPrompt && attachment) {
     cleanPrompt = attachment.isImage
@@ -948,21 +965,10 @@ async function generateResponse({ username, prompt, history = [], selectedModel 
           : `Analyze this uploaded file (${attachment.name || 'File'}). Provide a comprehensive explanation, breakdown of its contents, and key insights.`
         );
   }
-  console.log(`[AI-ENGINE] Incoming Prompt for user "${username}": "${cleanPrompt.substring(0, 80)}" (Attachment: ${attachment ? attachment.name : 'None'})`);
+  console.log(`[AI-ENGINE] Incoming Prompt for user "${username}": "${cleanPrompt.substring(0, 80)}" (Attachment: ${attachment ? attachment.name : 'None'} | Synth: ${!!synthesisMode} | RedTeam: ${!!redTeamMode})`);
 
   // Collect candidate API keys right at start
-  const candidateKeys = [];
-  if (customApiKey && typeof customApiKey === 'string' && customApiKey.trim()) {
-    candidateKeys.push(customApiKey.trim());
-  }
-  [process.env.GEMINI_API_KEY, process.env.LAF_API_KEY, process.env.LAF_API_KEY_SECONDARY, process.env.LAF_API_KEYS, process.env.OPENAI_API_KEY, process.env.GROQ_API_KEY].forEach(k => {
-    if (!k || typeof k !== 'string') return;
-    k.split(',').map(s => s.trim()).filter(Boolean).forEach(key => {
-      if (!candidateKeys.includes(key)) {
-        candidateKeys.push(key);
-      }
-    });
-  });
+  const candidateKeys = collectCandidateKeys(customApiKey);
 
   // 1. Image Generation Handler (Cloud API Key / Guaranteed High-Resolution FLUX.1 Neural Engine)
   if (!attachment && isImageGenerationQuery(cleanPrompt)) {
@@ -1082,7 +1088,72 @@ async function generateResponse({ username, prompt, history = [], selectedModel 
     ragContext = getRagContext(cleanPrompt);
   } catch (e) {}
 
-  const fullSystemPrompt = `${SYSTEM_PROMPT}\nUser: ${username}${userProfileContext ? '\n' + userProfileContext : ''}${memoryContext ? '\n' + memoryContext : ''}${webGroundingContext ? '\n' + webGroundingContext : ''}${ragContext ? '\n' + ragContext : ''}`;
+  // Legacy Memory (#6): Temporal Knowledge Graph retrieval
+  let graphContext = '';
+  try {
+    const graphRes = await queryRelevantGraph(username, cleanPrompt, 10);
+    graphContext = graphRes.formatted || '';
+  } catch (e) {}
+
+  // Nuance & Workflow Telemetry Calibration (#5)
+  const nuance = calibrateNuance({ prompt: cleanPrompt, telemetry });
+
+  // Helper to apply Red-Team Shadow Auditor (#7) before final delivery
+  const finalizeWithAudit = async (baseResult, extra = {}) => {
+    if (!redTeamMode && !sandboxVerify) {
+      return {
+        ...baseResult,
+        nuanceState: nuance.state,
+        nuanceLabel: nuance.label,
+        ...extra
+      };
+    }
+    try {
+      const audited = await auditGeneratedResponse({
+        prompt: cleanPrompt,
+        draftText: baseResult.text,
+        customApiKey: candidateKeys[0] || '',
+        forceAudit: Boolean(redTeamMode),
+        sandboxRunner: sandboxVerify ? (req) => runInSandbox(req) : null
+      });
+      return {
+        text: audited.finalText,
+        provider: audited.auditReport?.patched ? `${baseResult.provider} • Red-Team Patched` : baseResult.provider,
+        nuanceState: nuance.state,
+        nuanceLabel: nuance.label,
+        auditReport: audited.auditReport,
+        ...extra
+      };
+    } catch {
+      return {
+        ...baseResult,
+        nuanceState: nuance.state,
+        nuanceLabel: nuance.label,
+        ...extra
+      };
+    }
+  };
+
+  // Cross-Domain Polymath Synthesis Pipeline (#4)
+  if (synthesisMode && !attachment) {
+    try {
+      const synthRes = await runCrossDomainSynthesis({
+        prompt: cleanPrompt,
+        graphContext: `${userProfileContext}\n${graphContext}`,
+        customApiKey: candidateKeys[0] || ''
+      });
+      if (synthRes && synthRes.text) {
+        return finalizeWithAudit(
+          { text: synthRes.text, provider: synthRes.provider, mode: 'synthesis' },
+          { synthesisTrace: synthRes.synthesisTrace }
+        );
+      }
+    } catch (e) {
+      console.warn('[SYNTHESIS-ENGINE] Falling back to primary pipeline:', e.message);
+    }
+  }
+
+  const fullSystemPrompt = `${SYSTEM_PROMPT}\nUser: ${username}${userProfileContext ? '\n' + userProfileContext : ''}${graphContext ? '\n' + graphContext : ''}${memoryContext ? '\n' + memoryContext : ''}${webGroundingContext ? '\n' + webGroundingContext : ''}${ragContext ? '\n' + ragContext : ''}${nuance.systemDirective ? '\n\n' + nuance.systemDirective : ''}`;
 
   const formattedMessages = [
     { role: 'system', content: fullSystemPrompt }
@@ -1114,10 +1185,10 @@ async function generateResponse({ username, prompt, history = [], selectedModel 
       attachment
     });
     if (geminiRes) {
-      return {
+      return finalizeWithAudit({
         text: geminiRes.text,
         provider: geminiRes.provider
-      };
+      });
     }
   }
 
@@ -1130,10 +1201,10 @@ async function generateResponse({ username, prompt, history = [], selectedModel 
       model: targetCloudModel
     });
     if (cloudRes) {
-      return {
+      return finalizeWithAudit({
         text: cloudRes.text,
         provider: `LAF AI (${autoRoute.category})`
-      };
+      });
     }
   }
 
@@ -1142,18 +1213,18 @@ async function generateResponse({ username, prompt, history = [], selectedModel 
     messages: formattedMessages
   });
   if (realtimeRes) {
-    return {
+    return finalizeWithAudit({
       text: realtimeRes.text,
       provider: `LAF AI (${autoRoute.category} • ${realtimeRes.provider})`
-    };
+    });
   }
 
   // Priority 3: Grounded Fallback Engine
   const fallbackText = await generateGemmaResponse({ prompt: cleanPrompt, username, webGroundingContext, ragContext });
-  return {
+  return finalizeWithAudit({
     text: fallbackText,
     provider: `LAF Autonomous AI (${autoRoute.category})`
-  };
+  });
 }
 
 /**

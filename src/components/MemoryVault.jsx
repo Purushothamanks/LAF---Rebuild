@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Database, Search, ShieldCheck, Clock, MessageSquare, Code, Sliders, Play, 
   Trash2, Plus, Check, Brain, ArrowLeft, Sparkles, User, Briefcase, Layers, 
-  FolderGit2, Edit2, AlertCircle, RefreshCw, X
+  FolderGit2, Edit2, AlertCircle, RefreshCw, X, GitBranch
 } from 'lucide-react';
 import { apiUrl } from '../api';
 import { 
@@ -57,6 +57,83 @@ export default function MemoryVault({ user, token, onBackToChat }) {
 
   // Active sandbox modal preview
   const [previewArtifact, setPreviewArtifact] = useState(null);
+
+  // Legacy Knowledge Graph state (#6)
+  const [graphNodes, setGraphNodes] = useState([]);
+  const [graphEdges, setGraphEdges] = useState([]);
+  const [graphEvents, setGraphEvents] = useState([]);
+  const [graphLoading, setGraphLoading] = useState(false);
+  const [newNodeKind, setNewNodeKind] = useState('decision');
+  const [newNodeLabel, setNewNodeLabel] = useState('');
+  const [newNodeSummary, setNewNodeSummary] = useState('');
+
+  const loadKnowledgeGraph = async () => {
+    if (!token) return;
+    setGraphLoading(true);
+    try {
+      const res = await fetch(apiUrl('/api/memory/graph'), {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setGraphNodes(data.nodes || []);
+        setGraphEdges(data.edges || []);
+        setGraphEvents(data.events || []);
+      }
+    } catch {}
+    finally {
+      setGraphLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'graph') {
+      loadKnowledgeGraph();
+    }
+  }, [activeTab]);
+
+  const handleAddGraphNode = async (e) => {
+    e.preventDefault();
+    if (!newNodeLabel.trim() || !token) return;
+    setGraphLoading(true);
+    try {
+      const res = await fetch(apiUrl('/api/memory/graph/node'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          kind: newNodeKind,
+          label: newNodeLabel.trim(),
+          summary: newNodeSummary.trim() || newNodeLabel.trim()
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setGraphNodes(data.nodes || []);
+        setGraphEdges(data.edges || []);
+        setGraphEvents(data.events || []);
+        setNewNodeLabel('');
+        setNewNodeSummary('');
+      }
+    } finally {
+      setGraphLoading(false);
+    }
+  };
+
+  const handleDeleteGraphNode = async (id) => {
+    if (!token) return;
+    const res = await fetch(apiUrl(`/api/memory/graph/node/${encodeURIComponent(id)}`), {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      setGraphNodes(data.nodes || []);
+      setGraphEdges(data.edges || []);
+    }
+  };
 
   // Extract all artifacts from local database
   const [artifacts, setArtifacts] = useState([]);
@@ -364,6 +441,15 @@ export default function MemoryVault({ user, token, onBackToChat }) {
           <Sliders style={{ width: '16px', flexShrink: 0 }} /> 
           <span className="tab-full-text">Agent Directives</span>
           <span className="tab-short-text">Directives</span> ({directives.length})
+        </button>
+
+        <button
+          onClick={() => setActiveTab('graph')}
+          className={`memory-vault-tab-btn ${activeTab === 'graph' ? 'active' : ''}`}
+        >
+          <GitBranch style={{ width: '16px', flexShrink: 0 }} />
+          <span className="tab-full-text">Legacy Knowledge Graph</span>
+          <span className="tab-short-text">Graph</span> ({graphNodes.length})
         </button>
       </div>
 
@@ -938,6 +1024,102 @@ export default function MemoryVault({ user, token, onBackToChat }) {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* TAB 5: LEGACY KNOWLEDGE GRAPH (TEMPORAL EVOLUTION #6)     */}
+      {/* ========================================================= */}
+      {activeTab === 'graph' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="glass-panel" style={{ padding: '16px', borderRadius: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+              <div>
+                <h3 style={{ color: '#fff', fontSize: '0.96rem', fontWeight: '700', margin: 0 }}>
+                  Encrypted Temporal Knowledge Graph (SQLite + AES-256-GCM)
+                </h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.78rem', margin: '4px 0 0 0' }}>
+                  Tracks long-term architectural decisions, lessons learned, preferences, and superseded designs across sessions.
+                </p>
+              </div>
+              <button type="button" onClick={loadKnowledgeGraph} className="btn-cyber" style={{ padding: '6px 12px', fontSize: '0.76rem' }}>
+                <RefreshCw style={{ width: '13px', animation: graphLoading ? 'spin 1s linear infinite' : 'none' }} /> Refresh
+              </button>
+            </div>
+
+            <form onSubmit={handleAddGraphNode} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
+              <select
+                value={newNodeKind}
+                onChange={(e) => setNewNodeKind(e.target.value)}
+                style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '8px', padding: '8px 10px', color: '#fff', fontSize: '0.8rem' }}
+              >
+                <option value="decision">Architectural Decision</option>
+                <option value="lesson">Lesson Learned</option>
+                <option value="preference">Preference</option>
+                <option value="project">Project</option>
+                <option value="tech">Technology</option>
+                <option value="constraint">Constraint</option>
+                <option value="goal">Long-Term Goal</option>
+              </select>
+              <input
+                type="text"
+                value={newNodeLabel}
+                onChange={(e) => setNewNodeLabel(e.target.value)}
+                placeholder="Node label (e.g., PostgreSQL Migration)"
+                style={{ flex: 1, minWidth: '170px', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '8px', padding: '8px 12px', color: '#fff', fontSize: '0.82rem' }}
+              />
+              <input
+                type="text"
+                value={newNodeSummary}
+                onChange={(e) => setNewNodeSummary(e.target.value)}
+                placeholder="Rationale / lesson detail..."
+                style={{ flex: 2, minWidth: '210px', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '8px', padding: '8px 12px', color: '#fff', fontSize: '0.82rem' }}
+              />
+              <button type="submit" disabled={graphLoading} className="btn-cyber btn-cyber-solid" style={{ padding: '8px 14px', fontSize: '0.8rem' }}>
+                <Plus style={{ width: '13px' }} /> Add Node
+              </button>
+            </form>
+          </div>
+
+          <div className="memory-vault-grid">
+            {graphNodes.map((node) => (
+              <div key={node.id} className="glass-panel memory-vault-card" style={{ borderLeft: `4px solid ${node.validTo ? '#64748b' : '#38bdf8'}`, opacity: node.validTo ? 0.72 : 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                  <span style={{ fontSize: '0.7rem', fontWeight: '700', textTransform: 'uppercase', color: node.validTo ? '#94a3b8' : '#38bdf8' }}>
+                    {node.kind} {node.validTo ? '• SUPERSEDED' : '• ACTIVE'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteGraphNode(node.id)}
+                    style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer' }}
+                    title="Delete graph node"
+                  >
+                    <Trash2 style={{ width: '13px' }} />
+                  </button>
+                </div>
+                <div style={{ fontWeight: '700', color: '#fff', fontSize: '0.9rem', marginBottom: '4px' }}>{node.label}</div>
+                <div style={{ color: '#cbd5e1', fontSize: '0.8rem', lineHeight: '1.45', marginBottom: '8px' }}>{node.summary}</div>
+                <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
+                  Confidence {(node.confidence * 100).toFixed(0)}% • Since {String(node.validFrom || '').slice(0, 10)}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {graphEdges.length > 0 && (
+            <div className="glass-panel" style={{ padding: '14px 16px', borderRadius: '12px' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: '700', color: '#93c5fd', marginBottom: '8px' }}>
+                Graph Relations ({graphEdges.length})
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '0.78rem', color: '#cbd5e1' }}>
+                {graphEdges.slice(0, 20).map((e) => (
+                  <div key={e.id}>
+                    <code>{e.fromId}</code> —[<strong>{e.relation}</strong>]→ <code>{e.toId}</code> {e.rationale ? `(${e.rationale})` : ''}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

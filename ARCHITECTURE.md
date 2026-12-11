@@ -36,3 +36,28 @@ LAF ("Look At Future") is designed as a secure, fast, human-minded reasoning AI 
 
 ## 5. Live World Trends Engine
 - **Auto-Update Scheduler**: Scrapes and aggregates breaking news every 15 minutes across AI & Technology, Global Business, and Future Science categories.
+
+---
+
+## 6. Legacy Memory — Encrypted Temporal Knowledge Graph
+- **Cross-Platform SQLite Adapter** (`server/services/sqliteAdapter.js`): Uses Node's built-in `node:sqlite` (`DatabaseSync`) on Node 22.5+/24 with `sqlite3` fallback.
+- **Encrypted Graph Vault** (`./data/users/graph_{hash}.db`): Stores `kg_nodes`, `kg_edges`, and `kg_events` encrypted per user with AES-256-GCM, preserving superseded decisions via `valid_from` / `valid_to` intervals.
+
+---
+
+## 7. Cognitive Pipelines (Nuance, Synthesis, Red-Team & Anticipatory)
+- **Nuance Calibration** (`server/services/nuanceEngine.js` + `src/utils/workflowTelemetry.js`): Maps observable pacing/error signals and manual overrides into dynamic system directives.
+- **Cross-Domain Synthesis** (`server/services/synthesisEngine.js`): Executes First-Principles → Orthogonal Domain Mapping → Feasibility Audit → Blueprint Synthesis.
+- **Red-Team Shadow Auditor** (`server/services/redTeamAuditor.js`): Audits high-stakes outputs for XSS/SQLi/auth/logic issues and optionally runs sandbox smoke verification before final delivery.
+- **Anticipatory Reasoning** (`server/services/anticipatoryEngine.js`): Runs post-chat and workspace scans asynchronously and pushes alerts over `/ws/live`.
+
+---
+
+## 8. Ephemeral Sandbox & Bounded Workspace Agency
+- **Dual-Driver Sandbox** (`server/services/sandboxEngine.js`): Uses Docker (`--network=none --memory=256m --cpus=0.5`) when present, or an isolated temp-dir subprocess runner with stripped env, static import blocking, and 8s timeout.
+- **Bounded Agency** (`server/services/agencyEngine.js`): Enforces `LAF_AGENCY_WORKSPACE` root jail, blocks `.env` / `*.pem` / `data/users/`, executes Tier 1–2 allowlisted checks, and queues Tier 3 mutations behind mandatory Human-in-the-Loop (HITL) approval.
+
+---
+
+## 9. Live Multimodal Symbiosis
+- **Debounced Vision Stream** (`src/components/LiveSymbiosisPanel.jsx` + `server/routes/vision.js`): Captures screen/camera frames with canvas pixel-diff gating (>4% delta) and rate-limited Gemini vision analysis.

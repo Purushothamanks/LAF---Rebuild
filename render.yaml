@@ -10,10 +10,10 @@ services:
       - key: NODE_ENV
         value: production
       - key: PORT
-        value: 10000
+        value: 3000
       - key: LAF_API_KEY
-        value: REMOVED_API_KEY
+        sync: false
       - key: LAF_API_KEY_SECONDARY
-        value: REMOVED_API_KEY
+        sync: false
       - key: LAF_API_KEYS
-        value: REMOVED_API_KEY,REMOVED_API_KEY
+        sync: false

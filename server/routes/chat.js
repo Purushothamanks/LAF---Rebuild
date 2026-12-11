@@ -24,6 +24,11 @@ const {
   isMemoryDeleteQuery,
   buildMemoryRecallResponse
 } = require('../services/userMemoryEngine');
+const {
+  consolidateConversationMemory,
+  upsertKnowledgeBatch
+} = require('../services/knowledgeGraph');
+const { runAnticipatoryCheck } = require('../services/anticipatoryEngine');
 
 // Middleware to enforce user session authentication
 function authMiddleware(req, res, next) {
@@ -45,7 +50,17 @@ function authMiddleware(req, res, next) {
  */
 router.post('/send', authMiddleware, async (req, res) => {
   try {
-    const { prompt, conversationId, history = [], selectedModel = 'gpt-4o-mini', attachment = null } = req.body;
+    const {
+      prompt,
+      conversationId,
+      history = [],
+      selectedModel = 'gpt-4o-mini',
+      attachment = null,
+      telemetry = {},
+      synthesisMode = false,
+      redTeamMode = false,
+      sandboxVerify = false
+    } = req.body;
     const cleanPrompt = sanitizeInput(prompt || '');
 
     if (!cleanPrompt && !attachment) {
@@ -83,6 +98,15 @@ router.post('/send', authMiddleware, async (req, res) => {
       if (extractedMemories && extractedMemories.length > 0) {
         saveUserMemory(req.username, extractedMemories);
         console.log(`[USER-MEMORY] Autonomously saved ${extractedMemories.length} facts for @${req.username}:`, extractedMemories.map(m => `${m.key}=${m.value}`).join(' | '));
+        upsertKnowledgeBatch(req.username, {
+          nodes: extractedMemories.map(m => ({
+            kind: m.category === 'tech_stack' ? 'tech' : (m.category === 'role' ? 'person' : (m.category === 'project' ? 'project' : 'preference')),
+            label: m.value.substring(0, 80),
+            summary: `${m.key}: ${m.value}`,
+            confidence: 0.9
+          })),
+          sourceConvId: conversationId || null
+        }).catch(() => {});
       }
     } catch (memErr) {
       console.warn('[USER-MEMORY] Auto-extraction notice:', memErr.message);
@@ -143,13 +167,18 @@ router.post('/send', authMiddleware, async (req, res) => {
     }
 
     // Generate AI response
+    const effectiveApiKey = req.body.customApiKey || process.env.LAF_API_KEY || process.env.OPENAI_API_KEY || process.env.GROQ_API_KEY;
     const aiResult = await generateResponse({
       username: req.username,
       prompt: cleanPrompt,
       history,
       selectedModel,
       attachment,
-      customApiKey: req.body.customApiKey || process.env.LAF_API_KEY || process.env.OPENAI_API_KEY || process.env.GROQ_API_KEY
+      customApiKey: effectiveApiKey,
+      telemetry,
+      synthesisMode: Boolean(synthesisMode),
+      redTeamMode: Boolean(redTeamMode),
+      sandboxVerify: Boolean(sandboxVerify)
     });
 
     // Update conversation in user's isolated DB
@@ -171,7 +200,14 @@ router.post('/send', authMiddleware, async (req, res) => {
         } : null,
         timestamp: new Date().toISOString()
       },
-      { role: 'assistant', content: aiResult.text, provider: aiResult.provider, timestamp: new Date().toISOString() }
+      {
+        role: 'assistant',
+        content: aiResult.text,
+        provider: aiResult.provider,
+        auditReport: aiResult.auditReport || null,
+        nuanceState: aiResult.nuanceState || null,
+        timestamp: new Date().toISOString()
+      }
     ];
 
     const title = history.length === 0 ? cleanPrompt.substring(0, 35) + '...' : undefined;
@@ -186,8 +222,35 @@ router.post('/send', authMiddleware, async (req, res) => {
         content: aiResult.text,
         provider: aiResult.provider,
         mode: aiResult.mode,
+        nuanceState: aiResult.nuanceState,
+        nuanceLabel: aiResult.nuanceLabel,
+        auditReport: aiResult.auditReport || null,
+        synthesisTrace: aiResult.synthesisTrace || null,
         timestamp: new Date().toISOString()
       }
+    });
+
+    // Background Legacy Knowledge Graph consolidation + Anticipatory Risk Check (non-blocking)
+    setImmediate(async () => {
+      try {
+        await consolidateConversationMemory({
+          username: req.username,
+          userPrompt: cleanPrompt,
+          assistantText: aiResult.text,
+          sourceConvId: savedConv.id,
+          customApiKey: effectiveApiKey
+        });
+        const newInsights = await runAnticipatoryCheck({
+          username: req.username,
+          recentPrompt: cleanPrompt,
+          assistantText: aiResult.text,
+          customApiKey: effectiveApiKey
+        });
+        const wsNotify = req.app.get('wsNotify');
+        if (wsNotify && newInsights && newInsights.length > 0) {
+          wsNotify(req.username, { type: 'proactive_insights', insights: newInsights });
+        }
+      } catch {}
     });
   } catch (err) {
     console.error('Chat processing error:', err);
