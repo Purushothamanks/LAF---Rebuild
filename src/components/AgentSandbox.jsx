@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   Play, Code, Terminal, Maximize2, Minimize2, RefreshCw, 
   AlertCircle, CheckCircle2, Copy, Check, ExternalLink, 
-  Monitor, Tablet, Smartphone, X, Trash2
+  Monitor, Tablet, Smartphone, X, Trash2, Server, Wrench
 } from 'lucide-react';
+import { apiUrl } from '../api';
 
 /**
  * Sandboxed In-Browser Execution & Live Preview Engine for LAF AI
@@ -23,6 +24,11 @@ export default function AgentSandbox({
   const [logs, setLogs] = useState([]);
   const [hasError, setHasError] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [backendRunning, setBackendRunning] = useState(false);
+  const [backendRuntime, setBackendRuntime] = useState(() => {
+    const l = String(language || '').toLowerCase();
+    return l.startsWith('py') ? 'python' : 'javascript';
+  });
   const iframeRef = useRef(null);
   const [sandboxHtml, setSandboxHtml] = useState('');
 
@@ -269,6 +275,67 @@ export default function AgentSandbox({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const runBackendSandbox = async (autoFix = false) => {
+    const token = typeof window !== 'undefined' ? (localStorage.getItem('laf_token') || '') : '';
+    const lang = String(language || '').toLowerCase().startsWith('py') ? 'python' : backendRuntime;
+    setBackendRunning(true);
+    setShowConsole(true);
+    setActiveTab('console');
+    setHasError(false);
+    setLogs(prev => [...prev, {
+      type: 'log',
+      text: `[SANDBOX] Dispatching ${lang} payload (${autoFix ? 'Auto-Fix & Verify' : 'Ephemeral Run'})...`,
+      time: new Date().toLocaleTimeString()
+    }]);
+
+    try {
+      const endpoint = autoFix ? '/api/sandbox/verify-fix' : '/api/sandbox/run';
+      const res = await fetch(apiUrl(endpoint), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ language: lang, code })
+      });
+      const data = await res.json();
+      const result = autoFix ? data.result : data.result;
+      if (!res.ok || !data.success || !result) {
+        setHasError(true);
+        setLogs(prev => [...prev, {
+          type: 'error',
+          text: data.error || 'Backend sandbox request failed.',
+          time: new Date().toLocaleTimeString()
+        }]);
+        return;
+      }
+
+      const outEntries = [];
+      outEntries.push({
+        type: result.exitCode === 0 ? 'log' : 'error',
+        text: `[${result.driver}] exit=${result.exitCode} (${result.durationMs}ms)${autoFix ? ` | verified=${Boolean(data.verified)} (${data.attempts?.length || 1} attempt(s))` : ''}`,
+        time: new Date().toLocaleTimeString()
+      });
+      if (result.stdout) {
+        outEntries.push({ type: 'log', text: result.stdout, time: new Date().toLocaleTimeString() });
+      }
+      if (result.stderr) {
+        setHasError(true);
+        outEntries.push({ type: 'error', text: result.stderr, time: new Date().toLocaleTimeString() });
+      }
+      setLogs(prev => [...prev.slice(-36), ...outEntries]);
+    } catch (err) {
+      setHasError(true);
+      setLogs(prev => [...prev, {
+        type: 'error',
+        text: `Backend sandbox unavailable: ${err.message}`,
+        time: new Date().toLocaleTimeString()
+      }]);
+    } finally {
+      setBackendRunning(false);
+    }
+  };
+
   // -------------------------------------------------------------
   // 1. EMBEDDED MODE (Inside LAF Canvas)
   // Maximize viewable space with 100% height and responsive viewports
@@ -352,6 +419,30 @@ export default function AgentSandbox({
                   {logs.length}
                 </span>
               )}
+            </button>
+
+            {/* Backend Ephemeral Sandbox Execution (#2) */}
+            <button
+              type="button"
+              disabled={backendRunning}
+              onClick={() => runBackendSandbox(false)}
+              title="Run Node.js / Python in Ephemeral Backend Sandbox"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '3px 8px',
+                borderRadius: '6px',
+                border: '1px solid rgba(16, 185, 129, 0.35)',
+                background: 'rgba(16, 185, 129, 0.14)',
+                color: '#34d399',
+                fontSize: '0.72rem',
+                fontWeight: '600',
+                cursor: 'pointer'
+              }}
+            >
+              <Server style={{ width: '11px', height: '11px' }} />
+              <span>{backendRunning ? 'Running...' : 'Backend Run'}</span>
             </button>
           </div>
 
@@ -753,6 +844,67 @@ export default function AgentSandbox({
             }}
           >
             <Terminal style={{ width: '12px' }} /> Console ({logs.length})
+          </button>
+
+          <select
+            value={backendRuntime}
+            onChange={(e) => setBackendRuntime(e.target.value)}
+            aria-label="Backend sandbox runtime"
+            style={{
+              background: 'rgba(15,23,42,0.9)',
+              color: '#cbd5e1',
+              border: '1px solid rgba(255,255,255,0.12)',
+              borderRadius: '6px',
+              fontSize: '0.72rem',
+              padding: '3px 6px'
+            }}
+          >
+            <option value="javascript">Node.js</option>
+            <option value="python">Python</option>
+          </select>
+
+          <button
+            type="button"
+            disabled={backendRunning}
+            onClick={() => runBackendSandbox(false)}
+            title="Execute in ephemeral backend sandbox"
+            style={{
+              padding: '4px 9px',
+              borderRadius: '6px',
+              border: '1px solid rgba(16,185,129,0.35)',
+              background: 'rgba(16,185,129,0.15)',
+              color: '#34d399',
+              fontSize: '0.72rem',
+              fontWeight: '600',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+          >
+            <Server style={{ width: '12px' }} /> {backendRunning ? 'Running...' : 'Run Backend'}
+          </button>
+
+          <button
+            type="button"
+            disabled={backendRunning}
+            onClick={() => runBackendSandbox(true)}
+            title="Run and auto-fix errors via AI"
+            style={{
+              padding: '4px 9px',
+              borderRadius: '6px',
+              border: '1px solid rgba(245,158,11,0.35)',
+              background: 'rgba(245,158,11,0.15)',
+              color: '#fbbf24',
+              fontSize: '0.72rem',
+              fontWeight: '600',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+          >
+            <Wrench style={{ width: '12px' }} /> Verify & Fix
           </button>
 
           <button

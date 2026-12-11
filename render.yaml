@@ -10,10 +10,10 @@ services:
       - key: NODE_ENV
         value: production
       - key: PORT
-        value: 10000
+        value: 3000
       - key: LAF_API_KEY
-        value: sk-VxsIAi0YwNN4KtS3ZPnb7h273DBLkaii4F6VQYOrRf0Hz6fC
+        sync: false
       - key: LAF_API_KEY_SECONDARY
-        value: sk-xueuIaK5y8ZxjCgJcZU1soulNFO9W0a62wLdMRyHEKLsGeNG
+        sync: false
       - key: LAF_API_KEYS
-        value: sk-VxsIAi0YwNN4KtS3ZPnb7h273DBLkaii4F6VQYOrRf0Hz6fC,sk-xueuIaK5y8ZxjCgJcZU1soulNFO9W0a62wLdMRyHEKLsGeNG
+        sync: false

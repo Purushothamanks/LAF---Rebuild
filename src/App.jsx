@@ -425,6 +425,7 @@ export default function App() {
               messages={messages}
               setMessages={setMessages}
               fetchConversations={() => fetchConversations(token, user?.username)}
+              onOpenMemoryVault={() => setActiveTab('memory')}
             />
           )}
           {activeTab === 'media' && <div style={{ paddingTop: '60px', height: '100%' }}><MediaStudio token={token} /></div>}

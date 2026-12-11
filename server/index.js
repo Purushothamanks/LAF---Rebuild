@@ -11,6 +11,13 @@ const mediaRoutes = require('./routes/media');
 const trendsRoutes = require('./routes/trends');
 const securityRoutes = require('./routes/security');
 const adminRoutes = require('./routes/admin');
+const sandboxRoutes = require('./routes/sandbox');
+const memoryGraphRoutes = require('./routes/memoryGraph');
+const proactiveRoutes = require('./routes/proactive');
+const visionRoutes = require('./routes/vision');
+const agencyRoutes = require('./routes/agency');
+const { WebSocketServer } = require('ws');
+const { verifyUserToken } = require('./security/encryption');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -81,6 +88,11 @@ app.use('/api/media', mediaRoutes);
 app.use('/api/trends', trendsRoutes);
 app.use('/api/security', securityRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/sandbox', sandboxRoutes);
+app.use('/api/memory/graph', memoryGraphRoutes);
+app.use('/api/proactive', proactiveRoutes);
+app.use('/api/vision', visionRoutes);
+app.use('/api/agency', agencyRoutes);
 
 // Dedicated Secure Android Application Package Download Route
 app.get(['/api/download/app.apk', '/LAF-AI.apk'], (req, res) => {
@@ -114,7 +126,50 @@ const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`  LAF ("Look At Future") AI Product Platform Online`);
   console.log(`  Server running on http://0.0.0.0:${PORT}`);
   console.log(`  End-to-End Encryption & User DB Partitioning: ACTIVE`);
+  console.log(`  Knowledge Graph, Sandbox, Red-Team & Agency: ACTIVE`);
   console.log(`=======================================================`);
+});
+
+// Real-time WebSocket channel (/ws/live) for Proactive Insights & Live Symbiosis push events
+const wsClients = new Map();
+const wss = new WebSocketServer({ server, path: '/ws/live' });
+
+wss.on('connection', (ws, req) => {
+  try {
+    const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const token = parsedUrl.searchParams.get('token') || '';
+    const username = verifyUserToken(token);
+    if (!username) {
+      ws.close(4001, 'Unauthorized');
+      return;
+    }
+    const key = username.toLowerCase();
+    if (!wsClients.has(key)) wsClients.set(key, new Set());
+    wsClients.get(key).add(ws);
+
+    ws.send(JSON.stringify({ type: 'connected', username }));
+    ws.on('close', () => {
+      const set = wsClients.get(key);
+      if (set) {
+        set.delete(ws);
+        if (set.size === 0) wsClients.delete(key);
+      }
+    });
+  } catch {
+    ws.close();
+  }
+});
+
+app.set('wsNotify', (username, payload) => {
+  const key = String(username || '').toLowerCase();
+  const set = wsClients.get(key);
+  if (!set) return;
+  const serialized = JSON.stringify(payload);
+  set.forEach((client) => {
+    if (client.readyState === 1) {
+      try { client.send(serialized); } catch {}
+    }
+  });
 });
 
 // Configure long keep-alive timeouts to prevent browser socket disconnects

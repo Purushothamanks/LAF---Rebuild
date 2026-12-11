@@ -4,8 +4,8 @@
 > **Workspace Path:** `/home/purushothaman/Videos/Projects/LAF-Rebuild`  
 > **Repository:** [https://github.com/Purushothamanks/LAF---Rebuild.git](https://github.com/Purushothamanks/LAF---Rebuild.git) (Branch: `main`)  
 > **Live Production:** [https://lafsai.web.app](https://lafsai.web.app) | [https://lafsai.firebaseapp.com](https://lafsai.firebaseapp.com)  
-> **Last Verified Date:** Saturday, November 7, 2026 (IST)  
-> **Latest Git Commits:** `46f2e0d` (Local feature updates ready for stage & commit)
+> **Last Verified Date:** Friday, December 11, 2026 (IST)  
+> **Version:** `1.3.0` (8-Pillar Autonomous AI Upgrade — locally built & verified; pending git push & cloud deploy)
 
 ---
 
@@ -151,6 +151,18 @@
 
 ---
 
+### 1.11 8-Pillar Autonomous AI Architecture (`v1.3.0` — December 11, 2026)
+- **Live Multimodal Symbiosis (#1):** `src/components/LiveSymbiosisPanel.jsx` + `server/services/visionStreamEngine.js` (`POST /api/vision/analyze-frame`) with canvas pixel-diff debouncing (>4% delta) and updated `firebase.json` `Permissions-Policy`.
+- **Deep Contextual Sandbox (#2):** `server/services/sandboxEngine.js` + `server/routes/sandbox.js` + `AgentSandbox.jsx` backend Node.js/Python execution & `Verify & Fix` loop (Docker auto-detected, isolated temp-dir fallback).
+- **Anticipatory Reasoning (#3):** `server/services/anticipatoryEngine.js` + `server/routes/proactive.js` + `/ws/live` WebSocket alerts + **Insights** drawer in `ChatView.jsx`.
+- **Cross-Domain Synthesis (#4):** 4-stage polymath pipeline in `server/services/synthesisEngine.js` toggleable via **Synthesis** pill.
+- **Nuance Calibration (#5):** `src/utils/workflowTelemetry.js` + `server/services/nuanceEngine.js` with `Auto | Urgent | Deep | Creative` override.
+- **Legacy Knowledge Graph (#6):** `server/services/sqliteAdapter.js` (`node:sqlite` + `sqlite3` fallback) + `server/services/knowledgeGraph.js` + `MemoryVault.jsx` **Legacy Knowledge Graph** tab.
+- **Red-Team Shadow Auditor (#7):** `server/services/redTeamAuditor.js` static XSS/SQLi/CORS checks, optional sandbox verification, and pre-delivery patch pass.
+- **Bounded Workspace Agency (#8):** `server/services/agencyEngine.js` + `server/routes/agency.js` + `AgencyPanel.jsx` enforcing `LAF_AGENCY_WORKSPACE` root jail and Tier-3 HITL approval queue.
+
+---
+
 ## 2. Key File Directory Map
 
 | Path | Purpose |
@@ -166,7 +178,12 @@
 | `src/utils/agentEngine.js` | Autonomous agent execution, artifact parsing, Canvas auto-open heuristics |
 | `server/services/aiEngine.js` | Express backend AI routing, Gemini multimodal fallback, dynamic system instructions |
 | `server/services/customKnowledge.js` | Local high-speed knowledge base and verified temporal facts |
-| `server/routes/chat.js` | Authenticated conversation endpoints, attachment and history persistence |
+| `server/routes/chat.js` | Authenticated conversation endpoints, attachment and history persistence, async graph/anticipatory hooks |
+| `server/services/knowledgeGraph.js` | Encrypted SQLite temporal Knowledge Graph (`node:sqlite` / `sqlite3`) |
+| `server/services/sandboxEngine.js` | Dual-driver ephemeral Node.js/Python sandbox + AI auto-fix loop |
+| `server/services/agencyEngine.js` | Root-jailed Tier 1–3 workspace agency + HITL approval audit DB |
+| `src/components/LiveSymbiosisPanel.jsx` | Debounced live screen/camera co-pilot overlay |
+| `src/components/AgencyPanel.jsx` | Workspace agency controls & Tier-3 approval queue modal |
 
 ---
 

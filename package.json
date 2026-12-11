@@ -1,12 +1,13 @@
 {
   "name": "laf-ai-platform",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "LAF (Look At Future) - Autonomous Fast Multimodal AI Product Platform",
   "main": "server/index.js",
   "scripts": {
     "build": "vite build",
     "start": "node server/index.js",
-    "dev": "concurrently \"nodemon server/index.js\" \"vite\""
+    "dev": "concurrently \"nodemon server/index.js\" \"vite\"",
+    "test": "node --test server/tests/*.test.js"
   },
   "repository": {
     "type": "git",
@@ -37,7 +38,8 @@
     "nodemailer": "^9.0.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "sqlite3": "^6.0.1"
+    "sqlite3": "^6.0.1",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.4.1",
