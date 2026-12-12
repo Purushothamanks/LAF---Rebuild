@@ -14,7 +14,9 @@ import {
   Minus,
   Maximize2,
   PictureInPicture2,
-  Loader2
+  Loader2,
+  ImagePlus,
+  RefreshCw
 } from 'lucide-react';
 import { apiUrl } from '../api';
 import { analyzeLiveFrameClient } from '../utils/realtimeCognitiveEngine';
@@ -52,28 +54,35 @@ export default function LiveSymbiosisPanel({
   customApiKey,
   onSendObservationToChat
 }) {
-  const [sourceMode, setSourceMode] = useState('screen'); // 'screen' | 'camera'
+  const [sourceMode, setSourceMode] = useState('screen'); // 'screen' | 'camera' | 'screenshot'
+  const [cameraFacing, setCameraFacing] = useState('environment'); // 'environment' | 'user'
   const [viewMode, setViewMode] = useState('setup'); // 'setup' | 'orb' | 'ask' | 'full'
   const [isCapturing, setIsCapturing] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
-  const [statusText, setStatusText] = useState('Idle — choose Screen or Camera');
+  const [statusText, setStatusText] = useState('Idle — choose a live mode');
   const [observations, setObservations] = useState([]);
   const [userNote, setUserNote] = useState('');
   const [questionInput, setQuestionInput] = useState('');
   const [orbPos, setOrbPos] = useState(defaultOrbPos);
   const [pipContainer, setPipContainer] = useState(null);
   const [pipExpanded, setPipExpanded] = useState(false);
+  const [viewport, setViewport] = useState(() => ({
+    w: typeof window !== 'undefined' ? (window.visualViewport?.width || window.innerWidth) : 1024,
+    h: typeof window !== 'undefined' ? (window.visualViewport?.height || window.innerHeight) : 768
+  }));
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
+  const screenshotInputRef = useRef(null);
+  const staticImageRef = useRef('');
   const streamRef = useRef(null);
   const prevSampleRef = useRef(null);
   const timerRef = useRef(null);
   const pipWinRef = useRef(null);
   const askInputRef = useRef(null);
   const feedEndRef = useRef(null);
-  const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, origX: 0, origY: 0 });
+  const dragRef = useRef({ active: false, moved: false, threshold: 6, startX: 0, startY: 0, origX: 0, origY: 0 });
   const isPausedRef = useRef(isPaused);
   const isAskingRef = useRef(isAsking);
   const observationsRef = useRef(observations);
@@ -100,9 +109,18 @@ export default function LiveSymbiosisPanel({
   }, [viewMode, pipExpanded, pipContainer]);
 
   useEffect(() => {
-    const onResize = () => setOrbPos((pos) => clampOrbPos(pos.x, pos.y));
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    const syncViewport = () => {
+      const w = window.visualViewport?.width || window.innerWidth;
+      const h = window.visualViewport?.height || window.innerHeight;
+      setViewport({ w, h });
+      setOrbPos((pos) => clampOrbPos(pos.x, pos.y));
+    };
+    window.addEventListener('resize', syncViewport);
+    window.visualViewport?.addEventListener('resize', syncViewport);
+    return () => {
+      window.removeEventListener('resize', syncViewport);
+      window.visualViewport?.removeEventListener('resize', syncViewport);
+    };
   }, []);
 
   const closePipWindow = useCallback(() => {
@@ -128,6 +146,7 @@ export default function LiveSymbiosisPanel({
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    staticImageRef.current = '';
     prevSampleRef.current = null;
     closePipWindow();
     setIsCapturing(false);
@@ -166,6 +185,9 @@ export default function LiveSymbiosisPanel({
   };
 
   const grabCurrentFrameDataUrl = (maxWidth = 960, quality = 0.72, checkDelta = false) => {
+    if (sourceMode === 'screenshot' && staticImageRef.current) {
+      return { skipped: false, dataUrl: staticImageRef.current };
+    }
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas || !video.videoWidth || !video.videoHeight) return null;
@@ -346,30 +368,65 @@ export default function LiveSymbiosisPanel({
     }
   };
 
-  const startCapture = async (mode) => {
+  const startCapture = async (mode, facingOverride = cameraFacing) => {
     stopCapture();
     setSourceMode(mode);
-    setStatusText('Requesting capture permission...');
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices) {
+      setViewMode('setup');
+      setStatusText('Camera/screen requires HTTPS. Use Screen Image below instead.');
+      return;
+    }
+
+    if (mode === 'screen' && typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+      setViewMode('setup');
+      setStatusText('Mobile browsers block direct screen share. Use Camera or Screen Image below.');
+      return;
+    }
+
+    setStatusText('Requesting permission...');
     try {
-      const stream = mode === 'screen'
-        ? await navigator.mediaDevices.getDisplayMedia({
-            video: {
-              displaySurface: 'monitor',
-              width: { ideal: 1920 },
-              height: { ideal: 1080 },
-              frameRate: { ideal: 5, max: 10 }
-            },
-            audio: false,
-            monitorTypeSurfaces: 'include',
-            surfaceSwitching: 'include',
-            selfBrowserSurface: 'include'
-          })
-        : await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: false });
+      let stream;
+      if (mode === 'screen') {
+        stream = await navigator.mediaDevices.getDisplayMedia({
+          video: {
+            displaySurface: 'monitor',
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            frameRate: { ideal: 5, max: 10 }
+          },
+          audio: false,
+          monitorTypeSurfaces: 'include',
+          surfaceSwitching: 'include',
+          selfBrowserSurface: 'include'
+        });
+      } else {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: facingOverride }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+      }
 
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+        await videoRef.current.play().catch(() => {});
+        if (!videoRef.current.videoWidth) {
+          await new Promise((resolve) => {
+            const v = videoRef.current;
+            if (!v) return resolve();
+            const onReady = () => {
+              v.removeEventListener('loadedmetadata', onReady);
+              resolve();
+            };
+            v.addEventListener('loadedmetadata', onReady, { once: true });
+            setTimeout(resolve, 900);
+          });
+        }
       }
       stream.getVideoTracks().forEach((t) => {
         t.onended = () => stopCapture();
@@ -378,7 +435,7 @@ export default function LiveSymbiosisPanel({
       setIsCapturing(true);
       setIsPaused(false);
       setViewMode('orb');
-      setStatusText('Watching screen (silent)');
+      setStatusText(mode === 'camera' ? 'Camera watching (silent)' : 'Watching screen (silent)');
 
       // On desktop Chromium, attempt auto always-on-top mini window if user activation is still active
       if (mode === 'screen' && 'documentPictureInPicture' in window && navigator.userActivation?.isActive) {
@@ -390,17 +447,73 @@ export default function LiveSymbiosisPanel({
       timerRef.current = setInterval(() => watchScreenSilently(), 2500);
     } catch (err) {
       setViewMode('setup');
-      setStatusText(`Permission declined or unavailable: ${err.message}`);
+      const msg = String(err?.message || '');
+      if (mode === 'screen' && /not supported|not allowed|permission/i.test(msg)) {
+        setStatusText('Screen share unavailable here — use Camera or Screen Image below.');
+      } else {
+        setStatusText(`Permission declined or unavailable: ${msg}`);
+      }
     }
   };
 
-  // Drag handlers for floating LAF orb
+  const handleFlipCamera = async () => {
+    const next = cameraFacing === 'environment' ? 'user' : 'environment';
+    setCameraFacing(next);
+    if (isCapturing && sourceMode === 'camera') {
+      await startCapture('camera', next);
+      setViewMode('ask');
+    }
+  };
+
+  const handleScreenshotPicked = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawUrl = String(reader.result || '');
+      if (!rawUrl) return;
+      const img = new Image();
+      img.onload = () => {
+        const canvas = canvasRef.current;
+        if (canvas) {
+          const maxW = 1920;
+          const w = Math.min(maxW, img.naturalWidth || maxW);
+          const h = Math.round(((img.naturalHeight || w) / (img.naturalWidth || w)) * w);
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          staticImageRef.current = canvas.toDataURL('image/jpeg', 0.88);
+        } else {
+          staticImageRef.current = rawUrl;
+        }
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+          streamRef.current = null;
+        }
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+        setSourceMode('screenshot');
+        setIsCapturing(true);
+        setIsPaused(false);
+        setViewMode('orb');
+        setStatusText('Screenshot loaded (tap LAF to ask)');
+      };
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Drag handlers for floating LAF orb (larger touch threshold so mobile taps always open chat)
   const handleOrbPointerDown = (e) => {
-    if (e.button !== undefined && e.button !== 0) return;
+    if (e.button !== undefined && e.button !== 0 && e.pointerType !== 'touch') return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     dragRef.current = {
       active: true,
       moved: false,
+      threshold: e.pointerType === 'touch' ? 12 : 6,
       startX: e.clientX,
       startY: e.clientY,
       origX: orbPos.x,
@@ -412,7 +525,8 @@ export default function LiveSymbiosisPanel({
     if (!dragRef.current.active) return;
     const dx = e.clientX - dragRef.current.startX;
     const dy = e.clientY - dragRef.current.startY;
-    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+    const thresh = dragRef.current.threshold || 6;
+    if (Math.abs(dx) > thresh || Math.abs(dy) > thresh) {
       dragRef.current.moved = true;
     }
     if (dragRef.current.moved) {
@@ -429,21 +543,35 @@ export default function LiveSymbiosisPanel({
     }
   };
 
+  const handleOrbPointerCancel = () => {
+    dragRef.current.active = false;
+  };
+
   if (!isOpen) return null;
 
   const canPip = typeof window !== 'undefined' && 'documentPictureInPicture' in window;
+  const canScreenShare = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function');
+  const isMobileViewport = viewport.w <= 640;
 
   const computeAskCardPosition = () => {
     if (typeof window === 'undefined') return { right: '18px', bottom: '88px' };
-    const cardW = Math.min(330, window.innerWidth - 24);
-    const cardH = Math.min(390, window.innerHeight - 32);
+    if (viewport.w <= 640) {
+      return {
+        left: '12px',
+        top: '12px',
+        width: `${Math.max(260, viewport.w - 24)}px`,
+        maxHeight: `${Math.max(220, viewport.h - 24)}px`
+      };
+    }
+    const cardW = Math.min(340, viewport.w - 24);
+    const cardH = Math.min(400, viewport.h - 32);
     let left = orbPos.x + ORB_SIZE - cardW;
     if (left < 12) left = orbPos.x;
-    left = Math.min(Math.max(12, left), Math.max(12, window.innerWidth - cardW - 12));
+    left = Math.min(Math.max(12, left), Math.max(12, viewport.w - cardW - 12));
 
     let top = orbPos.y - cardH - 10;
     if (top < 12) top = orbPos.y + ORB_SIZE + 10;
-    top = Math.min(Math.max(12, top), Math.max(12, window.innerHeight - cardH - 12));
+    top = Math.min(Math.max(12, top), Math.max(12, viewport.h - cardH - 12));
     return { left: `${left}px`, top: `${top}px`, width: `${cardW}px`, maxHeight: `${cardH}px` };
   };
 
@@ -452,7 +580,7 @@ export default function LiveSymbiosisPanel({
     if (ordered.length === 0) {
       return (
         <div style={{ color: '#94a3b8', fontSize: compact ? '0.73rem' : '0.76rem', padding: compact ? '12px 6px' : '16px 8px', textAlign: 'center', lineHeight: '1.45' }}>
-          LAF can see your {sourceMode === 'screen' ? 'shared screen' : 'camera'}. Type any doubt below to ask live!
+          LAF can see your {sourceMode === 'screen' ? 'shared screen' : sourceMode === 'screenshot' ? 'screen image' : 'camera'}. Type any doubt below to ask live!
         </div>
       );
     }
@@ -564,9 +692,10 @@ export default function LiveSymbiosisPanel({
 
   return (
     <>
-      {/* Persistent off-screen video & canvas so frame capture stays live across orb / ask / PiP transitions */}
+      {/* Persistent off-screen video, canvas & screenshot picker */}
       <video
         ref={videoRef}
+        autoPlay
         muted
         playsInline
         style={{
@@ -581,6 +710,13 @@ export default function LiveSymbiosisPanel({
         }}
       />
       <canvas ref={canvasRef} style={{ display: 'none' }} />
+      <input
+        ref={screenshotInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={handleScreenshotPicked}
+      />
 
       {/* Always-On-Top Desktop Picture-in-Picture Floating Window (opens as Logo; click to open chat) */}
       {pipContainer && createPortal(
@@ -716,6 +852,7 @@ export default function LiveSymbiosisPanel({
           onPointerDown={handleOrbPointerDown}
           onPointerMove={handleOrbPointerMove}
           onPointerUp={handleOrbPointerUp}
+          onPointerCancel={handleOrbPointerCancel}
           title={pipContainer ? 'LAF Logo floating on desktop (click to open in-app chat)' : 'Click LAF Logo to ask about your screen • Drag to move'}
           style={{
             position: 'fixed',
@@ -827,6 +964,26 @@ export default function LiveSymbiosisPanel({
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              {sourceMode === 'camera' && (
+                <button
+                  type="button"
+                  onClick={handleFlipCamera}
+                  title="Switch Front / Rear Camera"
+                  style={{ background: 'rgba(59,130,246,0.16)', border: '1px solid rgba(59,130,246,0.35)', borderRadius: '6px', color: '#93c5fd', cursor: 'pointer', padding: '4px', display: 'flex' }}
+                >
+                  <RefreshCw style={{ width: '13px', height: '13px' }} />
+                </button>
+              )}
+              {sourceMode === 'screenshot' && (
+                <button
+                  type="button"
+                  onClick={() => screenshotInputRef.current?.click()}
+                  title="Pick New Screen Image"
+                  style={{ background: 'rgba(59,130,246,0.16)', border: '1px solid rgba(59,130,246,0.35)', borderRadius: '6px', color: '#93c5fd', cursor: 'pointer', padding: '4px', display: 'flex' }}
+                >
+                  <ImagePlus style={{ width: '13px', height: '13px' }} />
+                </button>
+              )}
               {canPip && (
                 <button
                   type="button"
@@ -864,7 +1021,7 @@ export default function LiveSymbiosisPanel({
             </div>
           </div>
 
-          <div style={{ padding: '10px', flex: 1, maxHeight: '225px', overflowY: 'auto' }}>
+          <div style={{ padding: '10px', flex: 1, maxHeight: isMobileViewport ? '46vh' : '225px', overflowY: 'auto' }}>
             {renderFeed(true)}
           </div>
 
@@ -879,10 +1036,9 @@ export default function LiveSymbiosisPanel({
         <div
           style={{
             position: 'fixed',
-            right: '18px',
-            bottom: '88px',
-            width: '340px',
-            maxWidth: 'calc(100vw - 28px)',
+            ...(isMobileViewport
+              ? { left: '12px', right: '12px', bottom: '92px', width: 'auto' }
+              : { right: '18px', bottom: '88px', width: '340px', maxWidth: 'calc(100vw - 28px)' }),
             maxHeight: '72vh',
             background: 'rgba(13, 18, 30, 0.96)',
             border: '1px solid rgba(79, 117, 255, 0.45)',
@@ -922,16 +1078,65 @@ export default function LiveSymbiosisPanel({
           </div>
 
           <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', gap: '6px' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {canScreenShare && (
+                <button
+                  type="button"
+                  onClick={() => startCapture('screen')}
+                  style={{
+                    flex: 1,
+                    minWidth: '105px',
+                    padding: '8px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid rgba(79,117,255,0.5)',
+                    background: isCapturing && sourceMode === 'screen' ? 'rgba(59,130,246,0.32)' : 'rgba(59,130,246,0.16)',
+                    color: '#fff',
+                    fontSize: '0.77rem',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '5px'
+                  }}
+                >
+                  <Monitor style={{ width: '13px' }} /> Share Screen
+                </button>
+              )}
+              {canCamera && (
+                <button
+                  type="button"
+                  onClick={() => startCapture('camera')}
+                  style={{
+                    flex: 1,
+                    minWidth: '95px',
+                    padding: '8px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid rgba(79,117,255,0.4)',
+                    background: isCapturing && sourceMode === 'camera' ? 'rgba(59,130,246,0.28)' : 'rgba(255,255,255,0.06)',
+                    color: '#fff',
+                    fontSize: '0.77rem',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '5px'
+                  }}
+                >
+                  <Camera style={{ width: '13px' }} /> {canScreenShare ? 'Camera' : 'Live Camera'}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => startCapture('screen')}
+                onClick={() => screenshotInputRef.current?.click()}
                 style={{
                   flex: 1,
+                  minWidth: '105px',
                   padding: '8px 10px',
                   borderRadius: '8px',
-                  border: '1px solid rgba(79,117,255,0.5)',
-                  background: isCapturing && sourceMode === 'screen' ? 'rgba(59,130,246,0.32)' : 'rgba(59,130,246,0.16)',
+                  border: '1px solid rgba(52,211,153,0.45)',
+                  background: isCapturing && sourceMode === 'screenshot' ? 'rgba(16,185,129,0.28)' : 'rgba(16,185,129,0.12)',
                   color: '#fff',
                   fontSize: '0.77rem',
                   fontWeight: '600',
@@ -942,30 +1147,9 @@ export default function LiveSymbiosisPanel({
                   gap: '5px'
                 }}
               >
-                <Monitor style={{ width: '13px' }} /> Share Screen
+                <ImagePlus style={{ width: '13px' }} /> Screen Image
               </button>
-              <button
-                type="button"
-                onClick={() => startCapture('camera')}
-                style={{
-                  flex: 1,
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid rgba(79,117,255,0.4)',
-                  background: isCapturing && sourceMode === 'camera' ? 'rgba(59,130,246,0.28)' : 'rgba(255,255,255,0.04)',
-                  color: '#fff',
-                  fontSize: '0.77rem',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '5px'
-                }}
-              >
-                <Camera style={{ width: '13px' }} /> Camera
-              </button>
-              {isCapturing && (
+              {isCapturing && sourceMode !== 'screenshot' && (
                 <button
                   type="button"
                   onClick={() => setIsPaused(!isPaused)}
@@ -987,7 +1171,9 @@ export default function LiveSymbiosisPanel({
             {!isCapturing && (
               <div style={{ color: '#94a3b8', fontSize: '0.74rem', padding: '12px', textAlign: 'center', borderRadius: '10px', background: '#050811', border: '1px solid rgba(255,255,255,0.07)', lineHeight: '1.45' }}>
                 <EyeOff style={{ width: '18px', margin: '0 auto 6px auto', opacity: 0.65, display: 'block' }} />
-                Pick <strong>Entire Screen</strong> to let LAF see your whole system &amp; apps. LAF minimizes to a floating logo—click it anytime to open the chat box.
+                {canScreenShare
+                  ? <>Pick <strong>Entire Screen</strong> to let LAF see your whole system &amp; apps. LAF minimizes to a floating logo—click it anytime to open the chat box.</>
+                  : <>Mobile browsers restrict background screen recording. Use <strong>Live Camera</strong> or pick a <strong>Screen Image</strong>—LAF shrinks to a floating logo you can tap anytime to ask.</>}
               </div>
             )}
 
@@ -1059,7 +1245,7 @@ export default function LiveSymbiosisPanel({
               </>
             )}
 
-            {!isCapturing && statusText && statusText !== 'Idle — choose Screen or Camera' && statusText !== 'Stopped' && (
+            {!isCapturing && statusText && statusText !== 'Idle — choose a live mode' && statusText !== 'Idle — choose Screen or Camera' && statusText !== 'Stopped' && (
               <div style={{ fontSize: '0.71rem', color: '#94a3b8' }}>
                 Status: <strong style={{ color: '#60a5fa' }}>{statusText}</strong>
               </div>
