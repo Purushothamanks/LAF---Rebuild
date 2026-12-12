@@ -2032,7 +2032,6 @@ export default function ChatView({
         token={token}
         customApiKey={customApiKey}
         onSendObservationToChat={(obsPrompt) => {
-          setIsLiveSymbiosisOpen(false);
           handleSend(null, obsPrompt);
         }}
       />

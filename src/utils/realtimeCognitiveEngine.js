@@ -390,35 +390,66 @@ export async function analyzeLiveFrameClient({
   mimeType = 'image/jpeg',
   source = 'screen',
   userNote = '',
+  question = '',
   recentObservations = [],
   customApiKey = ''
 }) {
+  const trimmedQuestion = String(question || '').trim();
+  const hasQuestion = trimmedQuestion.length > 0;
+
+  const systemPrompt = hasQuestion
+    ? `You are LAF Live Co-Pilot looking at the user's live ${source}.
+Answer the user's question directly, accurately, and concisely based on what is currently visible on the ${source}.
+Always return a helpful answer in "observation" (never null).
+Return ONLY JSON: {"status":"answer","severity":"tip"|"bug"|"warning","title":"short title","observation":"direct helpful answer referencing what is visible on screen"}`
+    : `You are LAF Live Symbiosis Co-Pilot watching the user's ${source}.
+Only report if you spot a visible bug, error, broken layout, security issue, or direct note. Do NOT repeat RECENT OBSERVATIONS.
+Return ONLY JSON: {"status":"alert"|"watching","severity":"none"|"tip"|"bug"|"warning","title":"short title","observation":"1-2 sentences or null"}`;
+
+  const userPrompt = hasQuestion
+    ? `USER QUESTION: ${trimmedQuestion}\nFOCUS HINT: ${userNote || 'None'}\nRECENT:\n${(recentObservations || []).join('\n') || 'None'}`
+    : `NOTE: ${userNote || 'None'}\nRECENT:\n${(recentObservations || []).join('\n') || 'None'}`;
+
   const res = await callBrowserGemini({
     tier: 'vision',
-    temperature: 0.25,
-    maxOutputTokens: 500,
+    temperature: hasQuestion ? 0.3 : 0.25,
+    maxOutputTokens: hasQuestion ? 800 : 500,
     customApiKey,
     inlineImages: [{ data: imageBase64, mimeType }],
-    systemPrompt: `You are LAF Live Symbiosis Co-Pilot watching the user's ${source}.
-Only report if you spot a visible bug, error, broken layout, security issue, or direct note. Do NOT repeat RECENT OBSERVATIONS.
-Return ONLY JSON: {"status":"alert"|"watching","severity":"none"|"tip"|"bug"|"warning","title":"short title","observation":"1-2 sentences or null"}`,
-    userPrompt: `NOTE: ${userNote || 'None'}\nRECENT:\n${(recentObservations || []).join('\n') || 'None'}`
+    systemPrompt,
+    userPrompt
   });
 
   if (!res?.text) {
+    if (hasQuestion) {
+      return {
+        success: false,
+        status: 'error',
+        severity: 'warning',
+        title: 'Vision Unavailable',
+        observation: 'Could not reach Vision AI right now. Please check your connection or API key.'
+      };
+    }
     return { success: true, status: 'watching', severity: 'none', observation: null };
   }
   const parsed = parseJsonLoose(res.text, null);
   if (parsed && typeof parsed === 'object') {
+    const obs = parsed.observation || (hasQuestion ? res.text.slice(0, 500) : null);
     return {
       success: true,
-      status: parsed.observation ? (parsed.status || 'alert') : 'watching',
+      status: hasQuestion ? 'answer' : (obs ? (parsed.status || 'alert') : 'watching'),
       severity: parsed.severity || 'tip',
-      title: parsed.title || 'Live Observation',
-      observation: parsed.observation || null
+      title: parsed.title || (hasQuestion ? 'Live Answer' : 'Live Observation'),
+      observation: obs
     };
   }
-  return { success: true, status: 'alert', severity: 'tip', title: 'Live Observation', observation: res.text.slice(0, 280) };
+  return {
+    success: true,
+    status: hasQuestion ? 'answer' : 'alert',
+    severity: 'tip',
+    title: hasQuestion ? 'Live Answer' : 'Live Observation',
+    observation: res.text.slice(0, hasQuestion ? 500 : 280)
+  };
 }
 
 // =========================================================================

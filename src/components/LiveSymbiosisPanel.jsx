@@ -1,13 +1,47 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Monitor, Camera, Eye, EyeOff, Pause, Play, Send, X, AlertTriangle, Sparkles } from 'lucide-react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  Monitor,
+  Camera,
+  Eye,
+  EyeOff,
+  Pause,
+  Play,
+  Send,
+  X,
+  AlertTriangle,
+  Sparkles,
+  Minus,
+  Maximize2,
+  PictureInPicture2,
+  Loader2
+} from 'lucide-react';
 import { apiUrl } from '../api';
 import { analyzeLiveFrameClient } from '../utils/realtimeCognitiveEngine';
 
+const ORB_SIZE = 56;
+const VIEWPORT_MARGIN = 14;
+
+function clampOrbPos(x, y) {
+  if (typeof window === 'undefined') return { x: 20, y: 20 };
+  const maxX = Math.max(VIEWPORT_MARGIN, window.innerWidth - ORB_SIZE - VIEWPORT_MARGIN);
+  const maxY = Math.max(VIEWPORT_MARGIN, window.innerHeight - ORB_SIZE - VIEWPORT_MARGIN);
+  return {
+    x: Math.min(Math.max(VIEWPORT_MARGIN, x), maxX),
+    y: Math.min(Math.max(VIEWPORT_MARGIN, y), maxY)
+  };
+}
+
+function defaultOrbPos() {
+  if (typeof window === 'undefined') return { x: 24, y: 24 };
+  return clampOrbPos(window.innerWidth - ORB_SIZE - 22, window.innerHeight - ORB_SIZE - 110);
+}
+
 /**
  * Live Multimodal Symbiosis Co-Pilot (#1)
- * Captures browser screen (getDisplayMedia) or webcam (getUserMedia) frames,
- * applies offscreen canvas luma pixel-diff debouncing, and sends keyframes to
- * /api/vision/analyze-frame only when meaningful visual change occurs.
+ * - Immediately collapses into a compact draggable floating LAF orb once screen/camera sharing starts.
+ * - Supports always-on-top Document Picture-in-Picture on desktop Chromium browsers.
+ * - Tapping the floating LAF opens a live text Q&A box that captures the current screen and answers directly.
  */
 export default function LiveSymbiosisPanel({
   isOpen,
@@ -17,11 +51,17 @@ export default function LiveSymbiosisPanel({
   onSendObservationToChat
 }) {
   const [sourceMode, setSourceMode] = useState('screen'); // 'screen' | 'camera'
+  const [viewMode, setViewMode] = useState('setup'); // 'setup' | 'orb' | 'ask' | 'full'
   const [isCapturing, setIsCapturing] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [isAsking, setIsAsking] = useState(false);
   const [statusText, setStatusText] = useState('Idle — choose Screen or Camera');
   const [observations, setObservations] = useState([]);
   const [userNote, setUserNote] = useState('');
+  const [questionInput, setQuestionInput] = useState('');
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [orbPos, setOrbPos] = useState(defaultOrbPos);
+  const [pipContainer, setPipContainer] = useState(null);
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -29,8 +69,45 @@ export default function LiveSymbiosisPanel({
   const prevSampleRef = useRef(null);
   const timerRef = useRef(null);
   const inFlightRef = useRef(false);
+  const pipWinRef = useRef(null);
+  const askInputRef = useRef(null);
+  const feedEndRef = useRef(null);
+  const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, origX: 0, origY: 0 });
+  const viewModeRef = useRef(viewMode);
+  const observationsRef = useRef(observations);
 
-  const stopCapture = () => {
+  useEffect(() => {
+    viewModeRef.current = viewMode;
+  }, [viewMode]);
+
+  useEffect(() => {
+    observationsRef.current = observations;
+    if (feedEndRef.current) {
+      feedEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [observations]);
+
+  useEffect(() => {
+    if (viewMode === 'ask' && askInputRef.current) {
+      setTimeout(() => askInputRef.current?.focus(), 40);
+    }
+  }, [viewMode, pipContainer]);
+
+  useEffect(() => {
+    const onResize = () => setOrbPos((pos) => clampOrbPos(pos.x, pos.y));
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const closePipWindow = useCallback(() => {
+    if (pipWinRef.current) {
+      try { pipWinRef.current.close(); } catch {}
+      pipWinRef.current = null;
+    }
+    setPipContainer(null);
+  }, []);
+
+  const stopCapture = useCallback(() => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
@@ -45,19 +122,23 @@ export default function LiveSymbiosisPanel({
       videoRef.current.srcObject = null;
     }
     prevSampleRef.current = null;
+    closePipWindow();
     setIsCapturing(false);
     setIsPaused(false);
+    setIsAsking(false);
+    setUnreadCount(0);
+    setViewMode('setup');
     setStatusText('Stopped');
-  };
+  }, [closePipWindow]);
 
   useEffect(() => {
-    if (!isOpen && isCapturing) {
+    if (!isOpen) {
       stopCapture();
     }
     return () => {
       stopCapture();
     };
-  }, [isOpen]);
+  }, [isOpen, stopCapture]);
 
   const computeFrameDelta = (ctx, w, h) => {
     const img = ctx.getImageData(0, 0, w, h).data;
@@ -78,81 +159,197 @@ export default function LiveSymbiosisPanel({
     return diffCount / current.length;
   };
 
-  const captureAndAnalyze = async (force = false) => {
-    if (isPaused || inFlightRef.current || !videoRef.current || !canvasRef.current) return;
+  const grabCurrentFrameDataUrl = (maxWidth = 960, quality = 0.72, checkDelta = false) => {
     const video = videoRef.current;
-    if (!video.videoWidth || !video.videoHeight) return;
-
-    const targetW = Math.min(960, video.videoWidth);
-    const targetH = Math.round((video.videoHeight / video.videoWidth) * targetW);
     const canvas = canvasRef.current;
+    if (!video || !canvas || !video.videoWidth || !video.videoHeight) return null;
+
+    const targetW = Math.min(maxWidth, video.videoWidth);
+    const targetH = Math.round((video.videoHeight / video.videoWidth) * targetW);
     canvas.width = targetW;
     canvas.height = targetH;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, 0, 0, targetW, targetH);
 
-    const delta = computeFrameDelta(ctx, targetW, targetH);
-    if (!force && delta < 0.04) {
-      setStatusText('Watching (no visual change)');
-      return;
+    if (checkDelta) {
+      const delta = computeFrameDelta(ctx, targetW, targetH);
+      if (delta < 0.04) return { skipped: true };
     }
+    return { skipped: false, dataUrl: canvas.toDataURL('image/jpeg', quality) };
+  };
 
-    inFlightRef.current = true;
-    setStatusText('Analyzing frame...');
+  const requestVisionAnalysis = async ({ dataUrl, question = '' }) => {
+    const recentObs = observationsRef.current
+      .filter((o) => o.role !== 'user')
+      .slice(0, 3)
+      .map((o) => o.observation);
+
+    let data = null;
     try {
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-      let data = null;
-      try {
-        const res = await fetch(apiUrl('/api/vision/analyze-frame'), {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            imageBase64: dataUrl,
-            mimeType: 'image/jpeg',
-            source: sourceMode,
-            userNote,
-            recentObservations: observations.slice(0, 3).map((o) => o.observation),
-            customApiKey
-          })
-        });
-        const ct = res.headers.get('content-type') || '';
-        if (res.ok && ct.includes('application/json')) {
-          data = await res.json();
-        }
-      } catch {}
-
-      if (!data) {
-        data = await analyzeLiveFrameClient({
+      const res = await fetch(apiUrl('/api/vision/analyze-frame'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
           imageBase64: dataUrl,
           mimeType: 'image/jpeg',
           source: sourceMode,
           userNote,
-          recentObservations: observations.slice(0, 3).map((o) => o.observation),
+          question,
+          recentObservations: recentObs,
           customApiKey
-        });
+        })
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        data = await res.json();
       }
+    } catch {}
 
-      if (data && data.success) {
-        if (data.observation) {
-          setObservations((prev) => [{
-            id: `${Date.now()}`,
-            title: data.title || 'Live Observation',
-            severity: data.severity || 'tip',
-            observation: data.observation,
-            time: new Date().toLocaleTimeString()
-          }, ...prev].slice(0, 12));
-          setStatusText('Observation logged');
-        } else {
-          setStatusText('Watching (all clear)');
+    if (!data) {
+      data = await analyzeLiveFrameClient({
+        imageBase64: dataUrl,
+        mimeType: 'image/jpeg',
+        source: sourceMode,
+        userNote,
+        question,
+        recentObservations: recentObs,
+        customApiKey
+      });
+    }
+    return data;
+  };
+
+  const captureAndAnalyze = async (force = false) => {
+    if (isPaused || inFlightRef.current) return;
+    const grabbed = grabCurrentFrameDataUrl(960, 0.72, !force);
+    if (!grabbed) return;
+    if (grabbed.skipped) {
+      setStatusText('Watching screen');
+      return;
+    }
+
+    inFlightRef.current = true;
+    setStatusText('Checking screen...');
+    try {
+      const data = await requestVisionAnalysis({ dataUrl: grabbed.dataUrl });
+      if (data && data.success && data.observation) {
+        const entry = {
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          role: 'assistant',
+          title: data.title || 'Live Observation',
+          severity: data.severity || 'tip',
+          observation: data.observation,
+          time: new Date().toLocaleTimeString()
+        };
+        setObservations((prev) => [entry, ...prev].slice(0, 20));
+        if (viewModeRef.current === 'orb' && !pipWinRef.current) {
+          setUnreadCount((c) => Math.min(9, c + 1));
         }
+        setStatusText('Spotted something');
+      } else {
+        setStatusText('Watching screen');
       }
     } catch (err) {
       setStatusText(`Vision note: ${err.message}`);
     } finally {
       inFlightRef.current = false;
+    }
+  };
+
+  const handleAskLive = async (e) => {
+    if (e) e.preventDefault();
+    const trimmed = questionInput.trim();
+    if (!trimmed || isAsking || !isCapturing) return;
+
+    const grabbed = grabCurrentFrameDataUrl(1280, 0.82, false);
+    if (!grabbed?.dataUrl) {
+      setStatusText('Waiting for screen frame...');
+      return;
+    }
+
+    setQuestionInput('');
+    setIsAsking(true);
+    setStatusText('Looking at your screen...');
+
+    const userEntry = {
+      id: `q_${Date.now()}`,
+      role: 'user',
+      title: 'You asked',
+      severity: 'question',
+      observation: trimmed,
+      time: new Date().toLocaleTimeString()
+    };
+    setObservations((prev) => [userEntry, ...prev].slice(0, 20));
+
+    try {
+      const data = await requestVisionAnalysis({
+        dataUrl: grabbed.dataUrl,
+        question: trimmed
+      });
+      const answerText = data?.observation || 'I could not read a clear answer from the current frame. Try again or zoom in slightly.';
+      const aiEntry = {
+        id: `a_${Date.now()}`,
+        role: 'assistant',
+        title: data?.title || 'LAF Live Answer',
+        severity: data?.severity || 'tip',
+        observation: answerText,
+        time: new Date().toLocaleTimeString()
+      };
+      setObservations((prev) => [aiEntry, ...prev].slice(0, 20));
+      setStatusText('Watching screen');
+    } catch (err) {
+      setObservations((prev) => [{
+        id: `err_${Date.now()}`,
+        role: 'assistant',
+        title: 'Vision Error',
+        severity: 'warning',
+        observation: `Could not answer right now: ${err.message}`,
+        time: new Date().toLocaleTimeString()
+      }, ...prev].slice(0, 20));
+      setStatusText('Watching screen');
+    } finally {
+      setIsAsking(false);
+    }
+  };
+
+  const openPipWindow = async () => {
+    if (typeof window === 'undefined' || !('documentPictureInPicture' in window)) return false;
+    if (pipWinRef.current && !pipWinRef.current.closed) {
+      try { pipWinRef.current.focus(); } catch {}
+      return true;
+    }
+    try {
+      const pipWin = await window.documentPictureInPicture.requestWindow({
+        width: 320,
+        height: 280
+      });
+      pipWin.document.title = 'LAF Live Co-Pilot';
+      pipWin.document.body.style.margin = '0';
+      pipWin.document.body.style.background = '#090d16';
+      pipWin.document.body.style.color = '#f8fafc';
+      pipWin.document.body.style.fontFamily = 'Inter, system-ui, -apple-system, sans-serif';
+      pipWin.document.body.style.overflow = 'hidden';
+
+      const mount = pipWin.document.createElement('div');
+      mount.style.height = '100vh';
+      mount.style.display = 'flex';
+      mount.style.flexDirection = 'column';
+      pipWin.document.body.appendChild(mount);
+
+      pipWin.addEventListener('pagehide', () => {
+        pipWinRef.current = null;
+        setPipContainer(null);
+      });
+
+      pipWinRef.current = pipWin;
+      setPipContainer(mount);
+      setViewMode('orb');
+      return true;
+    } catch {
+      return false;
     }
   };
 
@@ -176,193 +373,130 @@ export default function LiveSymbiosisPanel({
 
       setIsCapturing(true);
       setIsPaused(false);
-      setStatusText('Live Symbiosis Active (debounced 2.5s)');
-      setTimeout(() => captureAndAnalyze(true), 800);
-      timerRef.current = setInterval(() => captureAndAnalyze(false), 2600);
+      setUnreadCount(0);
+      setViewMode('orb');
+      setStatusText('Watching screen');
+
+      // On desktop Chromium, attempt auto always-on-top mini window if user activation is still active
+      if (mode === 'screen' && 'documentPictureInPicture' in window && navigator.userActivation?.isActive) {
+        openPipWindow();
+      }
+
+      setTimeout(() => captureAndAnalyze(true), 900);
+      timerRef.current = setInterval(() => captureAndAnalyze(false), 2800);
     } catch (err) {
+      setViewMode('setup');
       setStatusText(`Permission declined or unavailable: ${err.message}`);
+    }
+  };
+
+  // Drag handlers for floating LAF orb
+  const handleOrbPointerDown = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    dragRef.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: orbPos.x,
+      origY: orbPos.y
+    };
+  };
+
+  const handleOrbPointerMove = (e) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+      dragRef.current.moved = true;
+    }
+    if (dragRef.current.moved) {
+      setOrbPos(clampOrbPos(dragRef.current.origX + dx, dragRef.current.origY + dy));
+    }
+  };
+
+  const handleOrbPointerUp = () => {
+    if (!dragRef.current.active) return;
+    const wasMoved = dragRef.current.moved;
+    dragRef.current.active = false;
+    if (!wasMoved) {
+      setUnreadCount(0);
+      setViewMode('ask');
     }
   };
 
   if (!isOpen) return null;
 
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        right: '18px',
-        bottom: '88px',
-        width: '360px',
-        maxWidth: 'calc(100vw - 28px)',
-        maxHeight: '72vh',
-        background: 'rgba(13, 18, 30, 0.96)',
-        border: '1px solid rgba(79, 117, 255, 0.45)',
-        borderRadius: '16px',
-        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.7)',
-        backdropFilter: 'blur(14px)',
-        zIndex: 9990,
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden'
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Eye style={{ width: '16px', color: isCapturing ? '#34d399' : '#60a5fa' }} />
-          <span style={{ fontSize: '0.84rem', fontWeight: '700', color: '#fff' }}>Live Symbiosis Co-Pilot</span>
-        </div>
-        <button type="button" onClick={() => { stopCapture(); onClose(); }} style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
-          <X style={{ width: '16px' }} />
-        </button>
-      </div>
+  const canPip = typeof window !== 'undefined' && 'documentPictureInPicture' in window;
 
-      <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', gap: '6px' }}>
-          <button
-            type="button"
-            onClick={() => startCapture('screen')}
-            style={{
-              flex: 1,
-              padding: '6px 10px',
-              borderRadius: '8px',
-              border: '1px solid rgba(79,117,255,0.4)',
-              background: isCapturing && sourceMode === 'screen' ? 'rgba(59,130,246,0.28)' : 'rgba(255,255,255,0.04)',
-              color: '#fff',
-              fontSize: '0.76rem',
-              fontWeight: '600',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '5px'
-            }}
-          >
-            <Monitor style={{ width: '13px' }} /> Share Screen
-          </button>
-          <button
-            type="button"
-            onClick={() => startCapture('camera')}
-            style={{
-              flex: 1,
-              padding: '6px 10px',
-              borderRadius: '8px',
-              border: '1px solid rgba(79,117,255,0.4)',
-              background: isCapturing && sourceMode === 'camera' ? 'rgba(59,130,246,0.28)' : 'rgba(255,255,255,0.04)',
-              color: '#fff',
-              fontSize: '0.76rem',
-              fontWeight: '600',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '5px'
-            }}
-          >
-            <Camera style={{ width: '13px' }} /> Camera
-          </button>
-          {isCapturing && (
-            <button
-              type="button"
-              onClick={() => setIsPaused(!isPaused)}
-              title={isPaused ? 'Resume watching' : 'Pause watching'}
-              style={{
-                padding: '6px 9px',
-                borderRadius: '8px',
-                border: '1px solid rgba(255,255,255,0.12)',
-                background: 'rgba(255,255,255,0.05)',
-                color: '#cbd5e1',
-                cursor: 'pointer'
-              }}
-            >
-              {isPaused ? <Play style={{ width: '13px' }} /> : <Pause style={{ width: '13px' }} />}
-            </button>
-          )}
-        </div>
+  const computeAskCardPosition = () => {
+    if (typeof window === 'undefined') return { right: '18px', bottom: '88px' };
+    const cardW = Math.min(330, window.innerWidth - 24);
+    const cardH = Math.min(390, window.innerHeight - 32);
+    let left = orbPos.x + ORB_SIZE - cardW;
+    if (left < 12) left = orbPos.x;
+    left = Math.min(Math.max(12, left), Math.max(12, window.innerWidth - cardW - 12));
 
-        <div style={{ position: 'relative', borderRadius: '10px', overflow: 'hidden', background: '#050811', border: '1px solid rgba(255,255,255,0.07)', minHeight: '110px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <video ref={videoRef} muted playsInline style={{ width: '100%', maxHeight: '150px', objectFit: 'cover', display: isCapturing ? 'block' : 'none' }} />
-          {!isCapturing && (
-            <div style={{ color: '#64748b', fontSize: '0.76rem', padding: '18px', textAlign: 'center' }}>
-              <EyeOff style={{ width: '20px', margin: '0 auto 6px auto', opacity: 0.6 }} />
-              Stream screen or camera for debounced over-the-shoulder bug & UI spotting.
-            </div>
-          )}
-          <canvas ref={canvasRef} style={{ display: 'none' }} />
-        </div>
+    let top = orbPos.y - cardH - 10;
+    if (top < 12) top = orbPos.y + ORB_SIZE + 10;
+    top = Math.min(Math.max(12, top), Math.max(12, window.innerHeight - cardH - 12));
+    return { left: `${left}px`, top: `${top}px`, width: `${cardW}px`, maxHeight: `${cardH}px` };
+  };
 
-        <div style={{ display: 'flex', gap: '6px' }}>
-          <input
-            type="text"
-            value={userNote}
-            onChange={(e) => setUserNote(e.target.value)}
-            placeholder="Focus hint (e.g., check CSS alignment)..."
-            style={{
-              flex: 1,
-              background: 'rgba(0,0,0,0.4)',
-              border: '1px solid rgba(255,255,255,0.12)',
-              borderRadius: '8px',
-              padding: '6px 10px',
-              color: '#fff',
-              fontSize: '0.76rem',
-              outline: 'none'
-            }}
-          />
-          {isCapturing && (
-            <button
-              type="button"
-              onClick={() => captureAndAnalyze(true)}
-              style={{
-                padding: '6px 10px',
-                borderRadius: '8px',
-                border: 'none',
-                background: '#2563eb',
-                color: '#fff',
-                fontSize: '0.74rem',
-                fontWeight: '600',
-                cursor: 'pointer'
-              }}
-            >
-              Inspect Now
-            </button>
-          )}
+  const renderFeed = (compact = false) => {
+    const ordered = [...observations].reverse();
+    if (ordered.length === 0) {
+      return (
+        <div style={{ color: '#94a3b8', fontSize: compact ? '0.73rem' : '0.76rem', padding: compact ? '12px 6px' : '16px 8px', textAlign: 'center', lineHeight: '1.45' }}>
+          LAF can see your {sourceMode === 'screen' ? 'shared screen' : 'camera'}. Type any doubt below to ask live!
         </div>
+      );
+    }
 
-        <div style={{ fontSize: '0.71rem', color: '#94a3b8' }}>
-          Status: <strong style={{ color: '#60a5fa' }}>{statusText}</strong>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '190px', overflowY: 'auto' }}>
-          {observations.map((obs) => (
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+        {ordered.map((obs) => {
+          const isUser = obs.role === 'user';
+          return (
             <div
               key={obs.id}
               style={{
-                padding: '8px 10px',
-                borderRadius: '8px',
-                background: 'rgba(255,255,255,0.04)',
-                borderLeft: `3px solid ${obs.severity === 'bug' || obs.severity === 'warning' ? '#f59e0b' : '#38bdf8'}`
+                padding: '7px 10px',
+                borderRadius: '10px',
+                background: isUser ? 'rgba(37, 99, 235, 0.22)' : 'rgba(255, 255, 255, 0.05)',
+                border: isUser ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid rgba(255, 255, 255, 0.08)',
+                borderLeft: !isUser
+                  ? `3px solid ${obs.severity === 'bug' || obs.severity === 'warning' ? '#f59e0b' : '#38bdf8'}`
+                  : undefined,
+                alignSelf: isUser ? 'flex-end' : 'stretch',
+                maxWidth: isUser ? '88%' : '100%'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '3px' }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#fff', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  {obs.severity === 'bug' ? <AlertTriangle style={{ width: '12px', color: '#f59e0b' }} /> : <Sparkles style={{ width: '12px', color: '#38bdf8' }} />}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px', gap: '6px' }}>
+                <span style={{ fontSize: '0.7rem', fontWeight: '700', color: isUser ? '#93c5fd' : '#fff', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  {!isUser && (obs.severity === 'bug'
+                    ? <AlertTriangle style={{ width: '11px', color: '#f59e0b' }} />
+                    : <Sparkles style={{ width: '11px', color: '#38bdf8' }} />)}
                   {obs.title}
                 </span>
-                <span style={{ fontSize: '0.65rem', color: '#64748b' }}>{obs.time}</span>
+                <span style={{ fontSize: '0.62rem', color: '#64748b' }}>{obs.time}</span>
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#cbd5e1', lineHeight: '1.4', marginBottom: '6px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#e2e8f0', lineHeight: '1.42', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                 {obs.observation}
               </div>
-              {onSendObservationToChat && (
+              {!isUser && onSendObservationToChat && (
                 <button
                   type="button"
-                  onClick={() => onSendObservationToChat(`Regarding live screen observation "${obs.title}": ${obs.observation}`)}
+                  onClick={() => onSendObservationToChat(`Regarding live ${sourceMode} "${obs.title}": ${obs.observation}`)}
                   style={{
+                    marginTop: '5px',
                     background: 'rgba(59,130,246,0.18)',
                     border: '1px solid rgba(59,130,246,0.35)',
                     borderRadius: '6px',
-                    padding: '3px 8px',
+                    padding: '2px 7px',
                     color: '#60a5fa',
-                    fontSize: '0.7rem',
+                    fontSize: '0.68rem',
                     fontWeight: '600',
                     cursor: 'pointer',
                     display: 'inline-flex',
@@ -370,13 +504,450 @@ export default function LiveSymbiosisPanel({
                     gap: '4px'
                   }}
                 >
-                  <Send style={{ width: '11px' }} /> Discuss in Chat
+                  <Send style={{ width: '10px' }} /> Send to Chat
                 </button>
               )}
             </div>
-          ))}
-        </div>
+          );
+        })}
+        <div ref={feedEndRef} />
       </div>
-    </div>
+    );
+  };
+
+  const renderAskForm = () => (
+    <form onSubmit={handleAskLive} style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+      <input
+        ref={askInputRef}
+        type="text"
+        value={questionInput}
+        onChange={(e) => setQuestionInput(e.target.value)}
+        placeholder="Ask LAF about your screen..."
+        disabled={isAsking}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          background: 'rgba(5, 8, 17, 0.85)',
+          border: '1px solid rgba(79, 117, 255, 0.38)',
+          borderRadius: '10px',
+          padding: '8px 10px',
+          color: '#f8fafc',
+          fontSize: '0.78rem',
+          outline: 'none'
+        }}
+      />
+      <button
+        type="submit"
+        disabled={isAsking || !questionInput.trim()}
+        title="Ask LAF"
+        style={{
+          width: '34px',
+          height: '34px',
+          borderRadius: '50%',
+          border: 'none',
+          background: questionInput.trim() && !isAsking ? '#2563eb' : 'rgba(59, 130, 246, 0.25)',
+          color: '#fff',
+          cursor: questionInput.trim() && !isAsking ? 'pointer' : 'default',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0
+        }}
+      >
+        {isAsking ? <Loader2 style={{ width: '15px', animation: 'spin 1s linear infinite' }} /> : <Send style={{ width: '14px' }} />}
+      </button>
+    </form>
+  );
+
+  return (
+    <>
+      {/* Persistent off-screen video & canvas so frame capture stays live across orb / ask / PiP transitions */}
+      <video
+        ref={videoRef}
+        muted
+        playsInline
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '2px',
+          height: '2px',
+          opacity: 0.001,
+          pointerEvents: 'none',
+          zIndex: -1
+        }}
+      />
+      <canvas ref={canvasRef} style={{ display: 'none' }} />
+
+      {/* Always-On-Top Desktop Picture-in-Picture Floating Window */}
+      {pipContainer && createPortal(
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#090d16', color: '#f8fafc' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', borderBottom: '1px solid rgba(79,117,255,0.28)', background: '#0f1523' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: isAsking ? '#60a5fa' : '#34d399', boxShadow: '0 0 8px #34d399', flexShrink: 0 }} />
+              <span style={{ fontSize: '0.78rem', fontWeight: '700', whiteSpace: 'nowrap' }}>LAF Live</span>
+              <span style={{ fontSize: '0.67rem', color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{statusText}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => { stopCapture(); onClose(); }}
+              title="Stop Sharing"
+              style={{ background: 'rgba(239,68,68,0.16)', border: '1px solid rgba(239,68,68,0.35)', borderRadius: '6px', color: '#fca5a5', fontSize: '0.68rem', fontWeight: '600', padding: '3px 7px', cursor: 'pointer' }}
+            >
+              Stop
+            </button>
+          </div>
+
+          <div style={{ flex: 1, overflowY: 'auto', padding: '8px 10px' }}>
+            {renderFeed(true)}
+          </div>
+
+          <div style={{ padding: '8px 10px', borderTop: '1px solid rgba(255,255,255,0.08)', background: '#0f1523' }}>
+            {renderAskForm()}
+          </div>
+        </div>,
+        pipContainer
+      )}
+
+      {/* 1. Compact Floating LAF Orb (default immediately after sharing starts) */}
+      {isCapturing && viewMode === 'orb' && (
+        <div
+          onPointerDown={handleOrbPointerDown}
+          onPointerMove={handleOrbPointerMove}
+          onPointerUp={handleOrbPointerUp}
+          title={pipContainer ? 'LAF Live floating in PiP (tap to open in-app)' : 'Tap to ask LAF about your screen • Drag to move'}
+          style={{
+            position: 'fixed',
+            left: `${orbPos.x}px`,
+            top: `${orbPos.y}px`,
+            width: `${ORB_SIZE}px`,
+            height: `${ORB_SIZE}px`,
+            borderRadius: '50%',
+            background: 'linear-gradient(135deg, #1d4ed8 0%, #0f172a 100%)',
+            border: '2px solid rgba(52, 211, 153, 0.85)',
+            boxShadow: '0 8px 26px rgba(0, 0, 0, 0.65), 0 0 18px rgba(59, 130, 246, 0.55)',
+            zIndex: 9995,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'grab',
+            userSelect: 'none',
+            touchAction: 'none'
+          }}
+        >
+          <Eye style={{ width: '20px', height: '20px', color: isAsking ? '#93c5fd' : '#34d399' }} />
+          <span style={{ fontSize: '0.56rem', fontWeight: '800', letterSpacing: '0.6px', color: '#f8fafc', marginTop: '1px' }}>
+            LAF
+          </span>
+
+          {/* Live green indicator dot */}
+          <span
+            style={{
+              position: 'absolute',
+              bottom: '2px',
+              right: '2px',
+              width: '12px',
+              height: '12px',
+              borderRadius: '50%',
+              background: isPaused ? '#f59e0b' : '#10b981',
+              border: '2px solid #090d16',
+              boxShadow: isPaused ? 'none' : '0 0 8px #10b981'
+            }}
+          />
+
+          {/* Unread observation badge */}
+          {unreadCount > 0 && (
+            <span
+              style={{
+                position: 'absolute',
+                top: '-4px',
+                right: '-4px',
+                minWidth: '18px',
+                height: '18px',
+                borderRadius: '999px',
+                background: '#f59e0b',
+                color: '#090d16',
+                fontSize: '0.65rem',
+                fontWeight: '800',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '0 4px',
+                border: '1.5px solid #090d16'
+              }}
+            >
+              {unreadCount}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* 2. Compact Touch-to-Ask Floating Bubble */}
+      {isCapturing && viewMode === 'ask' && (
+        <div
+          style={{
+            position: 'fixed',
+            ...computeAskCardPosition(),
+            background: 'rgba(13, 18, 30, 0.96)',
+            border: '1px solid rgba(79, 117, 255, 0.5)',
+            borderRadius: '16px',
+            boxShadow: '0 18px 46px rgba(0, 0, 0, 0.75)',
+            backdropFilter: 'blur(14px)',
+            zIndex: 9995,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: isAsking ? '#60a5fa' : '#34d399', flexShrink: 0 }} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: '0.8rem', fontWeight: '700', color: '#fff', lineHeight: '1.15' }}>LAF Live Co-Pilot</div>
+                <div style={{ fontSize: '0.66rem', color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{statusText}</div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              {canPip && (
+                <button
+                  type="button"
+                  onClick={openPipWindow}
+                  title="Float Always On Top (Picture-in-Picture)"
+                  style={{ background: 'rgba(59,130,246,0.16)', border: '1px solid rgba(59,130,246,0.35)', borderRadius: '6px', color: '#93c5fd', cursor: 'pointer', padding: '4px', display: 'flex' }}
+                >
+                  <PictureInPicture2 style={{ width: '13px', height: '13px' }} />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setViewMode('full')}
+                title="Expand controls & preview"
+                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '4px', display: 'flex' }}
+              >
+                <Maximize2 style={{ width: '13px', height: '13px' }} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('orb')}
+                title="Minimize to floating LAF orb"
+                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '4px', display: 'flex' }}
+              >
+                <Minus style={{ width: '14px', height: '14px' }} />
+              </button>
+              <button
+                type="button"
+                onClick={() => { stopCapture(); onClose(); }}
+                title="Stop sharing & close"
+                style={{ background: 'transparent', border: 'none', color: '#f87171', cursor: 'pointer', padding: '4px', display: 'flex' }}
+              >
+                <X style={{ width: '14px', height: '14px' }} />
+              </button>
+            </div>
+          </div>
+
+          <div style={{ padding: '10px', flex: 1, maxHeight: '225px', overflowY: 'auto' }}>
+            {renderFeed(true)}
+          </div>
+
+          <div style={{ padding: '8px 10px', borderTop: '1px solid rgba(255,255,255,0.08)', background: 'rgba(9, 13, 22, 0.85)' }}>
+            {renderAskForm()}
+          </div>
+        </div>
+      )}
+
+      {/* 3. Setup / Full Expanded Card */}
+      {(!isCapturing || viewMode === 'full') && (
+        <div
+          style={{
+            position: 'fixed',
+            right: '18px',
+            bottom: '88px',
+            width: '340px',
+            maxWidth: 'calc(100vw - 28px)',
+            maxHeight: '72vh',
+            background: 'rgba(13, 18, 30, 0.96)',
+            border: '1px solid rgba(79, 117, 255, 0.45)',
+            borderRadius: '16px',
+            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.7)',
+            backdropFilter: 'blur(14px)',
+            zIndex: 9990,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Eye style={{ width: '16px', color: isCapturing ? '#34d399' : '#60a5fa' }} />
+              <span style={{ fontSize: '0.84rem', fontWeight: '700', color: '#fff' }}>Live Symbiosis Co-Pilot</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              {isCapturing && (
+                <button
+                  type="button"
+                  onClick={() => setViewMode('orb')}
+                  title="Minimize to floating LAF orb"
+                  style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '3px', display: 'flex' }}
+                >
+                  <Minus style={{ width: '15px' }} />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => { stopCapture(); onClose(); }}
+                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '3px', display: 'flex' }}
+              >
+                <X style={{ width: '16px' }} />
+              </button>
+            </div>
+          </div>
+
+          <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              <button
+                type="button"
+                onClick={() => startCapture('screen')}
+                style={{
+                  flex: 1,
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid rgba(79,117,255,0.5)',
+                  background: isCapturing && sourceMode === 'screen' ? 'rgba(59,130,246,0.32)' : 'rgba(59,130,246,0.16)',
+                  color: '#fff',
+                  fontSize: '0.77rem',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px'
+                }}
+              >
+                <Monitor style={{ width: '13px' }} /> Share Screen
+              </button>
+              <button
+                type="button"
+                onClick={() => startCapture('camera')}
+                style={{
+                  flex: 1,
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid rgba(79,117,255,0.4)',
+                  background: isCapturing && sourceMode === 'camera' ? 'rgba(59,130,246,0.28)' : 'rgba(255,255,255,0.04)',
+                  color: '#fff',
+                  fontSize: '0.77rem',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px'
+                }}
+              >
+                <Camera style={{ width: '13px' }} /> Camera
+              </button>
+              {isCapturing && (
+                <button
+                  type="button"
+                  onClick={() => setIsPaused(!isPaused)}
+                  title={isPaused ? 'Resume watching' : 'Pause watching'}
+                  style={{
+                    padding: '6px 9px',
+                    borderRadius: '8px',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    background: 'rgba(255,255,255,0.05)',
+                    color: '#cbd5e1',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {isPaused ? <Play style={{ width: '13px' }} /> : <Pause style={{ width: '13px' }} />}
+                </button>
+              )}
+            </div>
+
+            {!isCapturing && (
+              <div style={{ color: '#94a3b8', fontSize: '0.74rem', padding: '12px', textAlign: 'center', borderRadius: '10px', background: '#050811', border: '1px solid rgba(255,255,255,0.07)', lineHeight: '1.45' }}>
+                <EyeOff style={{ width: '18px', margin: '0 auto 6px auto', opacity: 0.65, display: 'block' }} />
+                Once sharing starts, LAF immediately shrinks into a small floating orb. Tap it anytime to type a live question about your screen.
+              </div>
+            )}
+
+            {isCapturing && (
+              <>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <input
+                    type="text"
+                    value={userNote}
+                    onChange={(e) => setUserNote(e.target.value)}
+                    placeholder="Background focus hint (optional)..."
+                    style={{
+                      flex: 1,
+                      background: 'rgba(0,0,0,0.4)',
+                      border: '1px solid rgba(255,255,255,0.12)',
+                      borderRadius: '8px',
+                      padding: '6px 10px',
+                      color: '#fff',
+                      fontSize: '0.75rem',
+                      outline: 'none'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => captureAndAnalyze(true)}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: '#2563eb',
+                      color: '#fff',
+                      fontSize: '0.73rem',
+                      fontWeight: '600',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Inspect
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.71rem', color: '#94a3b8' }}>
+                  <span>Status: <strong style={{ color: '#60a5fa' }}>{statusText}</strong></span>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    {canPip && (
+                      <button
+                        type="button"
+                        onClick={openPipWindow}
+                        style={{ background: 'rgba(59,130,246,0.16)', border: '1px solid rgba(59,130,246,0.35)', borderRadius: '6px', color: '#93c5fd', fontSize: '0.69rem', padding: '2px 7px', cursor: 'pointer' }}
+                      >
+                        Float on Top
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('orb')}
+                      style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '6px', color: '#e2e8f0', fontSize: '0.69rem', padding: '2px 7px', cursor: 'pointer' }}
+                    >
+                      Minimize Orb
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ maxHeight: '190px', overflowY: 'auto' }}>
+                  {renderFeed(false)}
+                </div>
+
+                {renderAskForm()}
+              </>
+            )}
+
+            {!isCapturing && statusText && statusText !== 'Idle — choose Screen or Camera' && statusText !== 'Stopped' && (
+              <div style={{ fontSize: '0.71rem', color: '#94a3b8' }}>
+                Status: <strong style={{ color: '#60a5fa' }}>{statusText}</strong>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
