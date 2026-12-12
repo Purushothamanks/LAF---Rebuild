@@ -49,6 +49,7 @@ function defaultOrbPos() {
  */
 export default function LiveSymbiosisPanel({
   isOpen,
+  openSignal = 0,
   onClose,
   token,
   customApiKey,
@@ -74,7 +75,6 @@ export default function LiveSymbiosisPanel({
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
-  const screenshotInputRef = useRef(null);
   const staticImageRef = useRef('');
   const streamRef = useRef(null);
   const prevSampleRef = useRef(null);
@@ -83,9 +83,21 @@ export default function LiveSymbiosisPanel({
   const askInputRef = useRef(null);
   const feedEndRef = useRef(null);
   const dragRef = useRef({ active: false, moved: false, threshold: 6, startX: 0, startY: 0, origX: 0, origY: 0 });
+  const lastOpenedAtRef = useRef(0);
+  const isCapturingRef = useRef(isCapturing);
   const isPausedRef = useRef(isPaused);
   const isAskingRef = useRef(isAsking);
   const observationsRef = useRef(observations);
+
+  useEffect(() => {
+    isCapturingRef.current = isCapturing;
+  }, [isCapturing]);
+
+  useEffect(() => {
+    if (isOpen && openSignal > 0) {
+      setViewMode(isCapturingRef.current ? 'ask' : 'setup');
+    }
+  }, [openSignal, isOpen]);
 
   useEffect(() => {
     isPausedRef.current = isPaused;
@@ -368,7 +380,17 @@ export default function LiveSymbiosisPanel({
     }
   };
 
+  const releaseFullscreenForSystemPicker = () => {
+    try {
+      if (typeof document !== 'undefined' && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        document.exitFullscreen?.().catch(() => {});
+        document.webkitExitFullscreen?.();
+      }
+    } catch {}
+  };
+
   const startCapture = async (mode, facingOverride = cameraFacing) => {
+    releaseFullscreenForSystemPicker();
     stopCapture();
     setSourceMode(mode);
 
@@ -466,44 +488,74 @@ export default function LiveSymbiosisPanel({
   };
 
   const handleScreenshotPicked = (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const rawUrl = String(reader.result || '');
-      if (!rawUrl) return;
+    setStatusText('Loading screen image...');
+
+    const finishLoad = (dataUrl) => {
+      if (!dataUrl) {
+        setStatusText('Could not read that image. Try another screenshot.');
+        return;
+      }
       const img = new Image();
       img.onload = () => {
-        const canvas = canvasRef.current;
-        if (canvas) {
-          const maxW = 1920;
-          const w = Math.min(maxW, img.naturalWidth || maxW);
-          const h = Math.round(((img.naturalHeight || w) / (img.naturalWidth || w)) * w);
-          canvas.width = w;
-          canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          staticImageRef.current = canvas.toDataURL('image/jpeg', 0.88);
-        } else {
-          staticImageRef.current = rawUrl;
+        try {
+          const canvas = canvasRef.current;
+          if (canvas) {
+            const maxW = 1920;
+            const w = Math.min(maxW, img.naturalWidth || maxW);
+            const h = Math.round(((img.naturalHeight || w) / (img.naturalWidth || w)) * w);
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            staticImageRef.current = canvas.toDataURL('image/jpeg', 0.88);
+          } else {
+            staticImageRef.current = dataUrl;
+          }
+          if (streamRef.current) {
+            streamRef.current.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+            streamRef.current = null;
+          }
+          if (timerRef.current) {
+            clearInterval(timerRef.current);
+            timerRef.current = null;
+          }
+          setSourceMode('screenshot');
+          setIsCapturing(true);
+          setIsPaused(false);
+          setViewMode('orb');
+          setStatusText('Screenshot ready (tap LAF logo to ask)');
+        } catch {
+          setStatusText('Could not process screenshot. Try another image.');
+        } finally {
+          try { inputEl.value = ''; } catch {}
         }
-        if (streamRef.current) {
-          streamRef.current.getTracks().forEach((t) => { try { t.stop(); } catch {} });
-          streamRef.current = null;
-        }
-        if (timerRef.current) {
-          clearInterval(timerRef.current);
-          timerRef.current = null;
-        }
-        setSourceMode('screenshot');
-        setIsCapturing(true);
-        setIsPaused(false);
-        setViewMode('orb');
-        setStatusText('Screenshot loaded (tap LAF to ask)');
       };
-      img.src = rawUrl;
+      img.onerror = () => {
+        setStatusText('Unsupported image format. Please choose a PNG or JPG screenshot.');
+        try { inputEl.value = ''; } catch {}
+      };
+      img.src = dataUrl;
+    };
+
+    const reader = new FileReader();
+    reader.onload = () => finishLoad(String(reader.result || ''));
+    reader.onerror = () => {
+      try {
+        finishLoad(URL.createObjectURL(file));
+      } catch {
+        setStatusText('Failed to load screenshot file.');
+      }
     };
     reader.readAsDataURL(file);
+  };
+
+  const openAskFromOrb = () => {
+    const now = Date.now();
+    if (now - lastOpenedAtRef.current < 180) return;
+    lastOpenedAtRef.current = now;
+    setViewMode('ask');
   };
 
   // Drag handlers for floating LAF orb (larger touch threshold so mobile taps always open chat)
@@ -513,7 +565,7 @@ export default function LiveSymbiosisPanel({
     dragRef.current = {
       active: true,
       moved: false,
-      threshold: e.pointerType === 'touch' ? 12 : 6,
+      threshold: e.pointerType === 'touch' ? 14 : 6,
       startX: e.clientX,
       startY: e.clientY,
       origX: orbPos.x,
@@ -539,7 +591,13 @@ export default function LiveSymbiosisPanel({
     const wasMoved = dragRef.current.moved;
     dragRef.current.active = false;
     if (!wasMoved) {
-      setViewMode('ask');
+      openAskFromOrb();
+    }
+  };
+
+  const handleOrbClick = () => {
+    if (!dragRef.current.moved) {
+      openAskFromOrb();
     }
   };
 
@@ -690,9 +748,9 @@ export default function LiveSymbiosisPanel({
     </form>
   );
 
-  return (
+  const inPageContent = (
     <>
-      {/* Persistent off-screen video, canvas & screenshot picker */}
+      {/* Persistent off-screen video & canvas (kept non-tiny & non-negative zIndex so mobile decoders stay active) */}
       <video
         ref={videoRef}
         autoPlay
@@ -702,21 +760,14 @@ export default function LiveSymbiosisPanel({
           position: 'fixed',
           top: 0,
           left: 0,
-          width: '2px',
-          height: '2px',
-          opacity: 0.001,
+          width: '64px',
+          height: '64px',
+          opacity: 0.01,
           pointerEvents: 'none',
-          zIndex: -1
+          zIndex: 1
         }}
       />
       <canvas ref={canvasRef} style={{ display: 'none' }} />
-      <input
-        ref={screenshotInputRef}
-        type="file"
-        accept="image/*"
-        style={{ display: 'none' }}
-        onChange={handleScreenshotPicked}
-      />
 
       {/* Always-On-Top Desktop Picture-in-Picture Floating Window (opens as Logo; click to open chat) */}
       {pipContainer && createPortal(
@@ -853,6 +904,7 @@ export default function LiveSymbiosisPanel({
           onPointerMove={handleOrbPointerMove}
           onPointerUp={handleOrbPointerUp}
           onPointerCancel={handleOrbPointerCancel}
+          onClick={handleOrbClick}
           title={pipContainer ? 'LAF Logo floating on desktop (click to open in-app chat)' : 'Click LAF Logo to ask about your screen • Drag to move'}
           style={{
             position: 'fixed',
@@ -975,14 +1027,19 @@ export default function LiveSymbiosisPanel({
                 </button>
               )}
               {sourceMode === 'screenshot' && (
-                <button
-                  type="button"
-                  onClick={() => screenshotInputRef.current?.click()}
+                <label
+                  onClick={releaseFullscreenForSystemPicker}
                   title="Pick New Screen Image"
-                  style={{ background: 'rgba(59,130,246,0.16)', border: '1px solid rgba(59,130,246,0.35)', borderRadius: '6px', color: '#93c5fd', cursor: 'pointer', padding: '4px', display: 'flex' }}
+                  style={{ background: 'rgba(59,130,246,0.16)', border: '1px solid rgba(59,130,246,0.35)', borderRadius: '6px', color: '#93c5fd', cursor: 'pointer', padding: '4px', display: 'flex', position: 'relative', overflow: 'hidden' }}
                 >
                   <ImagePlus style={{ width: '13px', height: '13px' }} />
-                </button>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleScreenshotPicked}
+                    style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer' }}
+                  />
+                </label>
               )}
               {canPip && (
                 <button
@@ -1127,9 +1184,8 @@ export default function LiveSymbiosisPanel({
                   <Camera style={{ width: '13px' }} /> {canScreenShare ? 'Camera' : 'Live Camera'}
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => screenshotInputRef.current?.click()}
+              <label
+                onClick={releaseFullscreenForSystemPicker}
                 style={{
                   flex: 1,
                   minWidth: '105px',
@@ -1144,11 +1200,19 @@ export default function LiveSymbiosisPanel({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '5px'
+                  gap: '5px',
+                  position: 'relative',
+                  overflow: 'hidden'
                 }}
               >
                 <ImagePlus style={{ width: '13px' }} /> Screen Image
-              </button>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleScreenshotPicked}
+                  style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer' }}
+                />
+              </label>
               {isCapturing && sourceMode !== 'screenshot' && (
                 <button
                   type="button"
@@ -1255,4 +1319,8 @@ export default function LiveSymbiosisPanel({
       )}
     </>
   );
+
+  return typeof document !== 'undefined' && document.body
+    ? createPortal(inPageContent, document.body)
+    : inPageContent;
 }

@@ -49,6 +49,7 @@ export default function App() {
 
   // User-facing Live Co-Pilot modal state
   const [isLiveSymbiosisOpen, setIsLiveSymbiosisOpen] = useState(false);
+  const [liveSymbiosisSignal, setLiveSymbiosisSignal] = useState(0);
 
   // Sync theme attribute to HTML root element and update meta theme-color whenever theme changes
   useEffect(() => {
@@ -407,7 +408,11 @@ export default function App() {
           onClearAllConversations={handleClearAllConversations}
           onLogout={handleLogout}
           onOpenMemoryVault={() => setActiveTab('memory')}
-          onOpenLiveSymbiosis={() => { setActiveTab('chat'); setIsLiveSymbiosisOpen(true); }}
+          onOpenLiveSymbiosis={() => {
+            setActiveTab('chat');
+            setIsLiveSymbiosisOpen(true);
+            setLiveSymbiosisSignal((s) => s + 1);
+          }}
         />
       )}
 
@@ -457,6 +462,7 @@ export default function App() {
               fetchConversations={() => fetchConversations(token, user?.username)}
               isLiveSymbiosisOpen={isLiveSymbiosisOpen}
               setIsLiveSymbiosisOpen={setIsLiveSymbiosisOpen}
+              liveSymbiosisSignal={liveSymbiosisSignal}
             />
           )}
           {activeTab === 'media' && <div style={{ paddingTop: '60px', height: '100%' }}><MediaStudio token={token} /></div>}
