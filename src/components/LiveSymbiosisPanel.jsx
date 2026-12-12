@@ -609,6 +609,7 @@ export default function LiveSymbiosisPanel({
 
   const canPip = typeof window !== 'undefined' && 'documentPictureInPicture' in window;
   const canScreenShare = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function');
+  const canCamera = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function');
   const isMobileViewport = viewport.w <= 640;
 
   const computeAskCardPosition = () => {
