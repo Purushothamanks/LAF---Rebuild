@@ -13,6 +13,7 @@ router.post('/analyze-frame', authMiddleware, async (req, res) => {
       mimeType = 'image/jpeg',
       source = 'screen',
       userNote = '',
+      question = '',
       recentObservations = [],
       customApiKey = ''
     } = req.body || {};
@@ -23,6 +24,7 @@ router.post('/analyze-frame', authMiddleware, async (req, res) => {
       mimeType,
       source,
       userNote,
+      question,
       recentObservations,
       customApiKey: customApiKey || process.env.GEMINI_API_KEY || ''
     });
