@@ -40,30 +40,28 @@ async function analyzeLiveFrame({
     : 'None';
 
   const systemPrompt = hasQuestion
-    ? `You are LAF Live Co-Pilot looking at the user's live ${source}.
-Answer the user's question directly, accurately, and concisely based on what is currently visible on the ${source}.
-- Give a clear, practical answer (2-5 sentences, or exact fix/steps if debugging).
-- Always provide a helpful answer in "observation" (never return null when the user asked a question).
+    ? `You are LAF Live Co-Pilot viewing the user's entire live ${source}.
+Read the ENTIRE visible page or window carefully (top to bottom, left to right — headers, navigation, main content, code/editors, terminals, sidebars, and status areas) and answer the user's question accurately and thoroughly based on everything visible.
+- Never skip parts of the page/window when summarizing, reading, or debugging.
+- Always provide a clear, helpful answer in "observation" (never return null when the user asked a question).
 Return ONLY valid JSON:
-{"status":"answer","severity":"tip"|"bug"|"warning","title":"short 3-6 word answer headline","observation":"direct helpful answer referencing what is visible on screen"}`
-    : `You are LAF Live Symbiosis Co-Pilot watching the user's ${source} feed over their shoulder.
-Be concise, high-signal, and respectful of focus:
-- Only flag an observation if you spot a visible bug, syntax/runtime error, broken UI layout, terminal failure, security exposure, or if the user asked a direct note.
-- Do NOT repeat observations already listed in RECENT OBSERVATIONS.
-- If everything looks normal and no intervention is needed, return {"status":"watching","severity":"none","observation":null}.
+{"status":"answer","severity":"tip"|"bug"|"warning","title":"short 3-6 word answer headline","observation":"complete, well-structured answer referencing what is visible across the page or window"}`
+    : `You are LAF Live Symbiosis Co-Pilot silently watching the user's ${source} feed.
+Only flag an observation if you spot a critical bug, error, or security issue. Do NOT repeat RECENT OBSERVATIONS.
+If everything looks normal, return {"status":"watching","severity":"none","observation":null}.
 Return ONLY valid JSON:
 {"status":"alert"|"watching","severity":"none"|"tip"|"bug"|"warning","title":"short 4-7 word headline","observation":"1-2 concise sentences with exact fix or null"}`;
 
   const userPrompt = hasQuestion
-    ? `USER QUESTION: ${trimmedQuestion}\nSOURCE: ${source}\nFOCUS HINT: ${userNote || 'None'}\nRECENT CONTEXT:\n${recentSummary}`
+    ? `USER QUESTION: ${trimmedQuestion}\nSOURCE: ${source}\nFOCUS HINT: ${userNote || 'Read the entire visible page or window'}\nRECENT CONTEXT:\n${recentSummary}`
     : `SOURCE: ${source}\nUSER NOTE: ${userNote || 'None'}\nRECENT OBSERVATIONS:\n${recentSummary}`;
 
   const result = await callFastLlm({
-    tier: 'vision',
-    temperature: hasQuestion ? 0.3 : 0.25,
-    maxOutputTokens: hasQuestion ? 800 : 500,
+    tier: hasQuestion ? 'flash' : 'vision',
+    temperature: hasQuestion ? 0.25 : 0.25,
+    maxOutputTokens: hasQuestion ? 1500 : 500,
     customApiKey,
-    timeoutMs: 14000,
+    timeoutMs: hasQuestion ? 18000 : 14000,
     inlineImages: [{ data: imageBase64, mimeType }],
     systemPrompt,
     userPrompt

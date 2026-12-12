@@ -59,7 +59,6 @@ export default function LiveSymbiosisPanel({
   const [observations, setObservations] = useState([]);
   const [userNote, setUserNote] = useState('');
   const [questionInput, setQuestionInput] = useState('');
-  const [unreadCount, setUnreadCount] = useState(0);
   const [orbPos, setOrbPos] = useState(defaultOrbPos);
   const [pipContainer, setPipContainer] = useState(null);
 
@@ -68,17 +67,21 @@ export default function LiveSymbiosisPanel({
   const streamRef = useRef(null);
   const prevSampleRef = useRef(null);
   const timerRef = useRef(null);
-  const inFlightRef = useRef(false);
   const pipWinRef = useRef(null);
   const askInputRef = useRef(null);
   const feedEndRef = useRef(null);
   const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, origX: 0, origY: 0 });
-  const viewModeRef = useRef(viewMode);
+  const isPausedRef = useRef(isPaused);
+  const isAskingRef = useRef(isAsking);
   const observationsRef = useRef(observations);
 
   useEffect(() => {
-    viewModeRef.current = viewMode;
-  }, [viewMode]);
+    isPausedRef.current = isPaused;
+  }, [isPaused]);
+
+  useEffect(() => {
+    isAskingRef.current = isAsking;
+  }, [isAsking]);
 
   useEffect(() => {
     observationsRef.current = observations;
@@ -126,7 +129,6 @@ export default function LiveSymbiosisPanel({
     setIsCapturing(false);
     setIsPaused(false);
     setIsAsking(false);
-    setUnreadCount(0);
     setViewMode('setup');
     setStatusText('Stopped');
   }, [closePipWindow]);
@@ -222,57 +224,25 @@ export default function LiveSymbiosisPanel({
     return data;
   };
 
-  const captureAndAnalyze = async (force = false) => {
-    if (isPaused || inFlightRef.current) return;
-    const grabbed = grabCurrentFrameDataUrl(960, 0.72, !force);
+  const watchScreenSilently = () => {
+    if (isPausedRef.current || isAskingRef.current) return;
+    const grabbed = grabCurrentFrameDataUrl(640, 0.5, true);
     if (!grabbed) return;
-    if (grabbed.skipped) {
-      setStatusText('Watching screen');
-      return;
-    }
-
-    inFlightRef.current = true;
-    setStatusText('Checking screen...');
-    try {
-      const data = await requestVisionAnalysis({ dataUrl: grabbed.dataUrl });
-      if (data && data.success && data.observation) {
-        const entry = {
-          id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          role: 'assistant',
-          title: data.title || 'Live Observation',
-          severity: data.severity || 'tip',
-          observation: data.observation,
-          time: new Date().toLocaleTimeString()
-        };
-        setObservations((prev) => [entry, ...prev].slice(0, 20));
-        if (viewModeRef.current === 'orb' && !pipWinRef.current) {
-          setUnreadCount((c) => Math.min(9, c + 1));
-        }
-        setStatusText('Spotted something');
-      } else {
-        setStatusText('Watching screen');
-      }
-    } catch (err) {
-      setStatusText(`Vision note: ${err.message}`);
-    } finally {
-      inFlightRef.current = false;
-    }
+    setStatusText(grabbed.skipped ? 'Watching screen (silent)' : 'Screen updated (ready)');
   };
 
-  const handleAskLive = async (e) => {
-    if (e) e.preventDefault();
-    const trimmed = questionInput.trim();
+  const askQuestionText = async (rawText) => {
+    const trimmed = String(rawText || '').trim();
     if (!trimmed || isAsking || !isCapturing) return;
 
-    const grabbed = grabCurrentFrameDataUrl(1280, 0.82, false);
+    const grabbed = grabCurrentFrameDataUrl(1920, 0.88, false);
     if (!grabbed?.dataUrl) {
       setStatusText('Waiting for screen frame...');
       return;
     }
 
-    setQuestionInput('');
     setIsAsking(true);
-    setStatusText('Looking at your screen...');
+    setStatusText('Reading entire screen...');
 
     const userEntry = {
       id: `q_${Date.now()}`,
@@ -289,7 +259,7 @@ export default function LiveSymbiosisPanel({
         dataUrl: grabbed.dataUrl,
         question: trimmed
       });
-      const answerText = data?.observation || 'I could not read a clear answer from the current frame. Try again or zoom in slightly.';
+      const answerText = data?.observation || 'I could not read a clear answer from the current screen. Try again or make sure the window is visible.';
       const aiEntry = {
         id: `a_${Date.now()}`,
         role: 'assistant',
@@ -299,7 +269,7 @@ export default function LiveSymbiosisPanel({
         time: new Date().toLocaleTimeString()
       };
       setObservations((prev) => [aiEntry, ...prev].slice(0, 20));
-      setStatusText('Watching screen');
+      setStatusText('Watching screen (silent)');
     } catch (err) {
       setObservations((prev) => [{
         id: `err_${Date.now()}`,
@@ -309,10 +279,18 @@ export default function LiveSymbiosisPanel({
         observation: `Could not answer right now: ${err.message}`,
         time: new Date().toLocaleTimeString()
       }, ...prev].slice(0, 20));
-      setStatusText('Watching screen');
+      setStatusText('Watching screen (silent)');
     } finally {
       setIsAsking(false);
     }
+  };
+
+  const handleAskLive = async (e) => {
+    if (e) e.preventDefault();
+    const trimmed = questionInput.trim();
+    if (!trimmed || isAsking || !isCapturing) return;
+    setQuestionInput('');
+    await askQuestionText(trimmed);
   };
 
   const openPipWindow = async () => {
@@ -359,8 +337,18 @@ export default function LiveSymbiosisPanel({
     setStatusText('Requesting capture permission...');
     try {
       const stream = mode === 'screen'
-        ? await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 5 }, audio: false })
-        : await navigator.mediaDevices.getUserMedia({ video: { width: 960, height: 540 }, audio: false });
+        ? await navigator.mediaDevices.getDisplayMedia({
+            video: {
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+              frameRate: { ideal: 5, max: 10 }
+            },
+            audio: false,
+            monitorTypeSurfaces: 'include',
+            surfaceSwitching: 'include',
+            selfBrowserSurface: 'include'
+          })
+        : await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: false });
 
       streamRef.current = stream;
       if (videoRef.current) {
@@ -373,17 +361,17 @@ export default function LiveSymbiosisPanel({
 
       setIsCapturing(true);
       setIsPaused(false);
-      setUnreadCount(0);
       setViewMode('orb');
-      setStatusText('Watching screen');
+      setStatusText('Watching screen (silent)');
 
       // On desktop Chromium, attempt auto always-on-top mini window if user activation is still active
       if (mode === 'screen' && 'documentPictureInPicture' in window && navigator.userActivation?.isActive) {
         openPipWindow();
       }
 
-      setTimeout(() => captureAndAnalyze(true), 900);
-      timerRef.current = setInterval(() => captureAndAnalyze(false), 2800);
+      // Silently monitor screen updates locally; only respond when the user asks a question
+      setTimeout(() => watchScreenSilently(), 800);
+      timerRef.current = setInterval(() => watchScreenSilently(), 2500);
     } catch (err) {
       setViewMode('setup');
       setStatusText(`Permission declined or unavailable: ${err.message}`);
@@ -421,7 +409,6 @@ export default function LiveSymbiosisPanel({
     const wasMoved = dragRef.current.moved;
     dragRef.current.active = false;
     if (!wasMoved) {
-      setUnreadCount(0);
       setViewMode('ask');
     }
   };
@@ -655,31 +642,6 @@ export default function LiveSymbiosisPanel({
               boxShadow: isPaused ? 'none' : '0 0 8px #10b981'
             }}
           />
-
-          {/* Unread observation badge */}
-          {unreadCount > 0 && (
-            <span
-              style={{
-                position: 'absolute',
-                top: '-4px',
-                right: '-4px',
-                minWidth: '18px',
-                height: '18px',
-                borderRadius: '999px',
-                background: '#f59e0b',
-                color: '#090d16',
-                fontSize: '0.65rem',
-                fontWeight: '800',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '0 4px',
-                border: '1.5px solid #090d16'
-              }}
-            >
-              {unreadCount}
-            </span>
-          )}
         </div>
       )}
 
@@ -894,19 +856,20 @@ export default function LiveSymbiosisPanel({
                   />
                   <button
                     type="button"
-                    onClick={() => captureAndAnalyze(true)}
+                    disabled={isAsking}
+                    onClick={() => askQuestionText('Read the entire visible page or window and summarize what is shown, including any errors or important details.')}
                     style={{
                       padding: '6px 10px',
                       borderRadius: '8px',
                       border: 'none',
-                      background: '#2563eb',
+                      background: isAsking ? 'rgba(59,130,246,0.35)' : '#2563eb',
                       color: '#fff',
                       fontSize: '0.73rem',
                       fontWeight: '600',
-                      cursor: 'pointer'
+                      cursor: isAsking ? 'default' : 'pointer'
                     }}
                   >
-                    Inspect
+                    Read Page
                   </button>
                 </div>
 
