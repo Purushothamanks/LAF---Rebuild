@@ -19,8 +19,10 @@ import {
 import { apiUrl } from '../api';
 import { analyzeLiveFrameClient } from '../utils/realtimeCognitiveEngine';
 
-const ORB_SIZE = 56;
+const ORB_SIZE = 58;
 const VIEWPORT_MARGIN = 14;
+const LAF_LOGO_URL = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRgPneYG2HNT8jsgsviQT-3j0Mj4tN_xUqwl9a9KYP9YE5Bu8TVGPXSLDI&s=10';
+const LAF_LOGO_FALLBACK = '/logo.png';
 
 function clampOrbPos(x, y) {
   if (typeof window === 'undefined') return { x: 20, y: 20 };
@@ -61,6 +63,7 @@ export default function LiveSymbiosisPanel({
   const [questionInput, setQuestionInput] = useState('');
   const [orbPos, setOrbPos] = useState(defaultOrbPos);
   const [pipContainer, setPipContainer] = useState(null);
+  const [pipExpanded, setPipExpanded] = useState(false);
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -91,10 +94,10 @@ export default function LiveSymbiosisPanel({
   }, [observations]);
 
   useEffect(() => {
-    if (viewMode === 'ask' && askInputRef.current) {
+    if ((viewMode === 'ask' || pipExpanded) && askInputRef.current) {
       setTimeout(() => askInputRef.current?.focus(), 40);
     }
-  }, [viewMode, pipContainer]);
+  }, [viewMode, pipExpanded, pipContainer]);
 
   useEffect(() => {
     const onResize = () => setOrbPos((pos) => clampOrbPos(pos.x, pos.y));
@@ -107,6 +110,7 @@ export default function LiveSymbiosisPanel({
       try { pipWinRef.current.close(); } catch {}
       pipWinRef.current = null;
     }
+    setPipExpanded(false);
     setPipContainer(null);
   }, []);
 
@@ -293,7 +297,7 @@ export default function LiveSymbiosisPanel({
     await askQuestionText(trimmed);
   };
 
-  const openPipWindow = async () => {
+  const openPipWindow = async (startExpanded = false) => {
     if (typeof window === 'undefined' || !('documentPictureInPicture' in window)) return false;
     if (pipWinRef.current && !pipWinRef.current.closed) {
       try { pipWinRef.current.focus(); } catch {}
@@ -301,10 +305,10 @@ export default function LiveSymbiosisPanel({
     }
     try {
       const pipWin = await window.documentPictureInPicture.requestWindow({
-        width: 320,
-        height: 280
+        width: startExpanded ? 350 : 132,
+        height: startExpanded ? 400 : 132
       });
-      pipWin.document.title = 'LAF Live Co-Pilot';
+      pipWin.document.title = 'LAF Live';
       pipWin.document.body.style.margin = '0';
       pipWin.document.body.style.background = '#090d16';
       pipWin.document.body.style.color = '#f8fafc';
@@ -319,15 +323,26 @@ export default function LiveSymbiosisPanel({
 
       pipWin.addEventListener('pagehide', () => {
         pipWinRef.current = null;
+        setPipExpanded(false);
         setPipContainer(null);
       });
 
       pipWinRef.current = pipWin;
+      setPipExpanded(Boolean(startExpanded));
       setPipContainer(mount);
       setViewMode('orb');
       return true;
     } catch {
       return false;
+    }
+  };
+
+  const togglePipExpanded = (expand) => {
+    setPipExpanded(expand);
+    if (pipWinRef.current && !pipWinRef.current.closed) {
+      try {
+        pipWinRef.current.resizeTo(expand ? 350 : 132, expand ? 400 : 132);
+      } catch {}
     }
   };
 
@@ -339,6 +354,7 @@ export default function LiveSymbiosisPanel({
       const stream = mode === 'screen'
         ? await navigator.mediaDevices.getDisplayMedia({
             video: {
+              displaySurface: 'monitor',
               width: { ideal: 1920 },
               height: { ideal: 1080 },
               frameRate: { ideal: 5, max: 10 }
@@ -566,43 +582,141 @@ export default function LiveSymbiosisPanel({
       />
       <canvas ref={canvasRef} style={{ display: 'none' }} />
 
-      {/* Always-On-Top Desktop Picture-in-Picture Floating Window */}
+      {/* Always-On-Top Desktop Picture-in-Picture Floating Window (opens as Logo; click to open chat) */}
       {pipContainer && createPortal(
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#090d16', color: '#f8fafc' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', borderBottom: '1px solid rgba(79,117,255,0.28)', background: '#0f1523' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: isAsking ? '#60a5fa' : '#34d399', boxShadow: '0 0 8px #34d399', flexShrink: 0 }} />
-              <span style={{ fontSize: '0.78rem', fontWeight: '700', whiteSpace: 'nowrap' }}>LAF Live</span>
-              <span style={{ fontSize: '0.67rem', color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{statusText}</span>
-            </div>
+        !pipExpanded ? (
+          <div
+            style={{
+              height: '100vh',
+              width: '100vw',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'radial-gradient(circle at center, #111a2e 0%, #090d16 100%)',
+              position: 'relative',
+              userSelect: 'none'
+            }}
+          >
             <button
               type="button"
               onClick={() => { stopCapture(); onClose(); }}
               title="Stop Sharing"
-              style={{ background: 'rgba(239,68,68,0.16)', border: '1px solid rgba(239,68,68,0.35)', borderRadius: '6px', color: '#fca5a5', fontSize: '0.68rem', fontWeight: '600', padding: '3px 7px', cursor: 'pointer' }}
+              style={{
+                position: 'absolute',
+                top: '6px',
+                right: '6px',
+                width: '20px',
+                height: '20px',
+                borderRadius: '50%',
+                background: 'rgba(239,68,68,0.18)',
+                border: '1px solid rgba(239,68,68,0.4)',
+                color: '#fca5a5',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: 0
+              }}
             >
-              Stop
+              <X style={{ width: '11px', height: '11px' }} />
             </button>
-          </div>
 
-          <div style={{ flex: 1, overflowY: 'auto', padding: '8px 10px' }}>
-            {renderFeed(true)}
+            <button
+              type="button"
+              onClick={() => togglePipExpanded(true)}
+              title="Click LAF Logo to ask about your screen"
+              style={{
+                width: '68px',
+                height: '68px',
+                borderRadius: '50%',
+                padding: 0,
+                background: '#0b1222',
+                border: '2.5px solid #34d399',
+                boxShadow: '0 0 22px rgba(59, 130, 246, 0.55)',
+                cursor: 'pointer',
+                position: 'relative',
+                overflow: 'visible',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <img
+                src={LAF_LOGO_URL}
+                alt="LAF"
+                onError={(e) => { e.currentTarget.src = LAF_LOGO_FALLBACK; }}
+                style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block' }}
+              />
+              <span
+                style={{
+                  position: 'absolute',
+                  bottom: '1px',
+                  right: '1px',
+                  width: '13px',
+                  height: '13px',
+                  borderRadius: '50%',
+                  background: isPaused ? '#f59e0b' : '#10b981',
+                  border: '2px solid #090d16'
+                }}
+              />
+            </button>
+            <span style={{ fontSize: '0.64rem', color: '#93c5fd', fontWeight: '600', marginTop: '6px', letterSpacing: '0.2px' }}>
+              Tap LAF to Ask
+            </span>
           </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#090d16', color: '#f8fafc' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', borderBottom: '1px solid rgba(79,117,255,0.28)', background: '#0f1523' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                <img
+                  src={LAF_LOGO_URL}
+                  alt="LAF"
+                  onError={(e) => { e.currentTarget.src = LAF_LOGO_FALLBACK; }}
+                  style={{ width: '20px', height: '20px', borderRadius: '50%', objectFit: 'cover', border: '1.5px solid #34d399', flexShrink: 0 }}
+                />
+                <span style={{ fontSize: '0.78rem', fontWeight: '700', whiteSpace: 'nowrap' }}>LAF Live</span>
+                <span style={{ fontSize: '0.65rem', color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{statusText}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <button
+                  type="button"
+                  onClick={() => togglePipExpanded(false)}
+                  title="Minimize to LAF Logo"
+                  style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '3px', display: 'flex' }}
+                >
+                  <Minus style={{ width: '14px', height: '14px' }} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { stopCapture(); onClose(); }}
+                  title="Stop Sharing"
+                  style={{ background: 'rgba(239,68,68,0.16)', border: '1px solid rgba(239,68,68,0.35)', borderRadius: '6px', color: '#fca5a5', fontSize: '0.66rem', fontWeight: '600', padding: '2px 6px', cursor: 'pointer' }}
+                >
+                  Stop
+                </button>
+              </div>
+            </div>
 
-          <div style={{ padding: '8px 10px', borderTop: '1px solid rgba(255,255,255,0.08)', background: '#0f1523' }}>
-            {renderAskForm()}
+            <div style={{ flex: 1, overflowY: 'auto', padding: '8px 10px' }}>
+              {renderFeed(true)}
+            </div>
+
+            <div style={{ padding: '8px 10px', borderTop: '1px solid rgba(255,255,255,0.08)', background: '#0f1523' }}>
+              {renderAskForm()}
+            </div>
           </div>
-        </div>,
+        ),
         pipContainer
       )}
 
-      {/* 1. Compact Floating LAF Orb (default immediately after sharing starts) */}
+      {/* 1. Compact Floating LAF Logo (default immediately after sharing starts) */}
       {isCapturing && viewMode === 'orb' && (
         <div
           onPointerDown={handleOrbPointerDown}
           onPointerMove={handleOrbPointerMove}
           onPointerUp={handleOrbPointerUp}
-          title={pipContainer ? 'LAF Live floating in PiP (tap to open in-app)' : 'Tap to ask LAF about your screen • Drag to move'}
+          title={pipContainer ? 'LAF Logo floating on desktop (click to open in-app chat)' : 'Click LAF Logo to ask about your screen • Drag to move'}
           style={{
             position: 'fixed',
             left: `${orbPos.x}px`,
@@ -610,38 +724,80 @@ export default function LiveSymbiosisPanel({
             width: `${ORB_SIZE}px`,
             height: `${ORB_SIZE}px`,
             borderRadius: '50%',
-            background: 'linear-gradient(135deg, #1d4ed8 0%, #0f172a 100%)',
-            border: '2px solid rgba(52, 211, 153, 0.85)',
-            boxShadow: '0 8px 26px rgba(0, 0, 0, 0.65), 0 0 18px rgba(59, 130, 246, 0.55)',
+            background: '#0b1222',
+            border: `2.5px solid ${isAsking ? '#60a5fa' : '#34d399'}`,
+            boxShadow: '0 8px 28px rgba(0, 0, 0, 0.7), 0 0 20px rgba(59, 130, 246, 0.6)',
             zIndex: 9995,
             display: 'flex',
-            flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            cursor: 'grab',
+            cursor: 'pointer',
             userSelect: 'none',
-            touchAction: 'none'
+            touchAction: 'none',
+            overflow: 'visible'
           }}
         >
-          <Eye style={{ width: '20px', height: '20px', color: isAsking ? '#93c5fd' : '#34d399' }} />
-          <span style={{ fontSize: '0.56rem', fontWeight: '800', letterSpacing: '0.6px', color: '#f8fafc', marginTop: '1px' }}>
-            LAF
-          </span>
+          <img
+            src={LAF_LOGO_URL}
+            alt="LAF Logo"
+            draggable={false}
+            onError={(e) => { e.currentTarget.src = LAF_LOGO_FALLBACK; }}
+            style={{
+              width: '100%',
+              height: '100%',
+              borderRadius: '50%',
+              objectFit: 'cover',
+              pointerEvents: 'none',
+              display: 'block'
+            }}
+          />
 
           {/* Live green indicator dot */}
           <span
             style={{
               position: 'absolute',
-              bottom: '2px',
-              right: '2px',
-              width: '12px',
-              height: '12px',
+              bottom: '1px',
+              right: '1px',
+              width: '13px',
+              height: '13px',
               borderRadius: '50%',
               background: isPaused ? '#f59e0b' : '#10b981',
               border: '2px solid #090d16',
               boxShadow: isPaused ? 'none' : '0 0 8px #10b981'
             }}
           />
+
+          {/* Quick 1-tap Pop-Out over all apps */}
+          {canPip && !pipContainer && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                openPipWindow(false);
+              }}
+              title="Float LAF Logo over all apps & system"
+              style={{
+                position: 'absolute',
+                top: '-5px',
+                right: '-5px',
+                width: '22px',
+                height: '22px',
+                borderRadius: '50%',
+                background: '#2563eb',
+                border: '1.5px solid #090d16',
+                color: '#fff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                padding: 0,
+                boxShadow: '0 2px 8px rgba(0,0,0,0.5)'
+              }}
+            >
+              <PictureInPicture2 style={{ width: '11px', height: '11px' }} />
+            </button>
+          )}
         </div>
       )}
 
@@ -674,8 +830,8 @@ export default function LiveSymbiosisPanel({
               {canPip && (
                 <button
                   type="button"
-                  onClick={openPipWindow}
-                  title="Float Always On Top (Picture-in-Picture)"
+                  onClick={() => openPipWindow(false)}
+                  title="Float LAF Logo Over All Apps"
                   style={{ background: 'rgba(59,130,246,0.16)', border: '1px solid rgba(59,130,246,0.35)', borderRadius: '6px', color: '#93c5fd', cursor: 'pointer', padding: '4px', display: 'flex' }}
                 >
                   <PictureInPicture2 style={{ width: '13px', height: '13px' }} />
@@ -831,7 +987,7 @@ export default function LiveSymbiosisPanel({
             {!isCapturing && (
               <div style={{ color: '#94a3b8', fontSize: '0.74rem', padding: '12px', textAlign: 'center', borderRadius: '10px', background: '#050811', border: '1px solid rgba(255,255,255,0.07)', lineHeight: '1.45' }}>
                 <EyeOff style={{ width: '18px', margin: '0 auto 6px auto', opacity: 0.65, display: 'block' }} />
-                Once sharing starts, LAF immediately shrinks into a small floating orb. Tap it anytime to type a live question about your screen.
+                Pick <strong>Entire Screen</strong> to let LAF see your whole system &amp; apps. LAF minimizes to a floating logo—click it anytime to open the chat box.
               </div>
             )}
 
@@ -879,7 +1035,7 @@ export default function LiveSymbiosisPanel({
                     {canPip && (
                       <button
                         type="button"
-                        onClick={openPipWindow}
+                        onClick={() => openPipWindow(false)}
                         style={{ background: 'rgba(59,130,246,0.16)', border: '1px solid rgba(59,130,246,0.35)', borderRadius: '6px', color: '#93c5fd', fontSize: '0.69rem', padding: '2px 7px', cursor: 'pointer' }}
                       >
                         Float on Top
