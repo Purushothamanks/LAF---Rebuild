@@ -289,7 +289,8 @@ export default function ChatView({
   setMessages,
   fetchConversations,
   isLiveSymbiosisOpen = false,
-  setIsLiveSymbiosisOpen = () => {}
+  setIsLiveSymbiosisOpen = () => {},
+  liveSymbiosisSignal = 0
 }) {
   const [inputPrompt, setInputPrompt] = useState('');
   const [attachment, setAttachment] = useState(null);
@@ -2028,6 +2029,7 @@ export default function ChatView({
       {/* Live Multimodal Symbiosis Panel (#1) */}
       <LiveSymbiosisPanel
         isOpen={isLiveSymbiosisOpen}
+        openSignal={liveSymbiosisSignal}
         onClose={() => setIsLiveSymbiosisOpen(false)}
         token={token}
         customApiKey={customApiKey}

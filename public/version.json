@@ -1,9 +1,9 @@
 {
-  "version": "1.5.1",
-  "buildId": "laf-live-sync-v151-fullscreen-native-20261113",
-  "buildTimestamp": 1794500000000,
+  "version": "1.6.0",
+  "buildId": "laf-live-sync-v160-mobile-copilot-20261212",
+  "buildTimestamp": 1797070000000,
   "title": "App Update",
   "subtext": "Tap update to apply latest changes instantly",
   "fullscreen": true,
-  "updatedAt": "2026-11-13T08:15:00+05:30"
+  "updatedAt": "2026-12-12T14:30:00+05:30"
 }
