@@ -398,22 +398,22 @@ export async function analyzeLiveFrameClient({
   const hasQuestion = trimmedQuestion.length > 0;
 
   const systemPrompt = hasQuestion
-    ? `You are LAF Live Co-Pilot looking at the user's live ${source}.
-Answer the user's question directly, accurately, and concisely based on what is currently visible on the ${source}.
+    ? `You are LAF Live Co-Pilot viewing the user's entire live ${source}.
+Read the ENTIRE visible page or window carefully (top to bottom, left to right — headers, navigation, main content, code, terminals, sidebars, and status areas) and answer the user's question accurately and thoroughly based on everything visible.
 Always return a helpful answer in "observation" (never null).
-Return ONLY JSON: {"status":"answer","severity":"tip"|"bug"|"warning","title":"short title","observation":"direct helpful answer referencing what is visible on screen"}`
-    : `You are LAF Live Symbiosis Co-Pilot watching the user's ${source}.
+Return ONLY JSON: {"status":"answer","severity":"tip"|"bug"|"warning","title":"short title","observation":"complete, well-structured answer referencing what is visible across the page or window"}`
+    : `You are LAF Live Symbiosis Co-Pilot silently watching the user's ${source}.
 Only report if you spot a visible bug, error, broken layout, security issue, or direct note. Do NOT repeat RECENT OBSERVATIONS.
 Return ONLY JSON: {"status":"alert"|"watching","severity":"none"|"tip"|"bug"|"warning","title":"short title","observation":"1-2 sentences or null"}`;
 
   const userPrompt = hasQuestion
-    ? `USER QUESTION: ${trimmedQuestion}\nFOCUS HINT: ${userNote || 'None'}\nRECENT:\n${(recentObservations || []).join('\n') || 'None'}`
+    ? `USER QUESTION: ${trimmedQuestion}\nFOCUS HINT: ${userNote || 'Read the entire visible page or window'}\nRECENT:\n${(recentObservations || []).join('\n') || 'None'}`
     : `NOTE: ${userNote || 'None'}\nRECENT:\n${(recentObservations || []).join('\n') || 'None'}`;
 
   const res = await callBrowserGemini({
-    tier: 'vision',
-    temperature: hasQuestion ? 0.3 : 0.25,
-    maxOutputTokens: hasQuestion ? 800 : 500,
+    tier: hasQuestion ? 'flash' : 'vision',
+    temperature: 0.25,
+    maxOutputTokens: hasQuestion ? 1500 : 500,
     customApiKey,
     inlineImages: [{ data: imageBase64, mimeType }],
     systemPrompt,
