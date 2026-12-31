@@ -12,3 +12,13 @@ server/training/*.jsonl
 *.mp4
 .*.ud2xlh
 .firebase/
+
+# Security: never commit private keys or deploy scripts with credentials
+Final-Pro-Key.pem
+*.pem
+deploy.sh
+sync_all.sh
+update_laf.sh
+Run_Instructions.md
+Run_Instructions.txt
+
