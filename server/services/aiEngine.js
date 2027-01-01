@@ -162,7 +162,14 @@ function checkAmbiguousQuery(prompt = '') {
 }
 
 function isDeveloperQuery(prompt = '') {
-  const p = (prompt || '').toLowerCase().trim().replace(/[?!.,;:_]/g, ' ');
+  const raw = String(prompt || '').trim();
+  // Never hijack multi-line pastes, user profiles, resumes, or long prompts
+  if (!raw || raw.length > 120 || raw.includes('\n')) return false;
+  if (/\b(user profile|basic details|my name is|i am|i'm|call me|resume|curriculum vitae|education|certifications|internships|hobbies|family)\b/i.test(raw)) {
+    return false;
+  }
+
+  const p = raw.toLowerCase().replace(/[?!.,;:_]/g, ' ').replace(/\s+/g, ' ').trim();
 
   // 1. Negative Filter: Exclude general software/tech/role questions containing the word "developer"
   const generalDevPatterns = [
@@ -175,16 +182,16 @@ function isDeveloperQuery(prompt = '') {
     /\bdeveloper vs\b/i
   ];
 
-  // If it's a general developer inquiry and doesn't explicitly refer to LAF, "you", or "purushothaman"
-  const mentionsLafOrSelf = /\b(you|your|yours|yourself|laf|app|platform|purushothaman)\b/i.test(p);
+  // If it's a general developer inquiry and doesn't explicitly refer to LAF or "you"
+  const mentionsLafOrSelf = /\b(you|your|yours|yourself|laf|this app|this ai|this platform)\b/i.test(p);
   for (const pattern of generalDevPatterns) {
     if (pattern.test(p) && !mentionsLafOrSelf) {
       return false;
     }
   }
 
-  // 2. Specific matching for LAF's developer / creator / founder / architect
-  if (/\b(purushothaman|ks purushothaman|k s purushothaman)\b/i.test(p)) {
+  // 2. Only trigger on direct short questions asking about Purushothaman (never mere mentions)
+  if (/^(who is|who's|tell me about|tell about|about|contact|linkedin of|profile of)?\s*(k\s*s\s*|ks\s+)?purushothaman(\s+linkedin|\s+profile|\s+contact)?$/i.test(p)) {
     return true;
   }
 

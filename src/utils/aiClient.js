@@ -155,7 +155,9 @@ export function getEffectiveSystemInstruction(username = '', options = {}) {
 }
 
 export function isIdentityQuery(prompt = '') {
-  const p = prompt.toLowerCase().trim().replace(/[?!.,]/g, '');
+  const raw = String(prompt || '').trim();
+  if (!raw || raw.length > 100 || raw.includes('\n')) return false;
+  const p = raw.toLowerCase().replace(/[?!.,]/g, '');
   const triggers = [
     'who are you', 'who r u', 'who r you', 'what are you', 'what r u',
     'what is your name', 'tell me about yourself', 'introduce yourself',
@@ -166,7 +168,14 @@ export function isIdentityQuery(prompt = '') {
 }
 
 export function isDeveloperQuery(prompt = '') {
-  const p = (prompt || '').toLowerCase().trim().replace(/[?!.,;:_]/g, ' ');
+  const raw = String(prompt || '').trim();
+  // Never hijack multi-line pastes, user profiles, resumes, or long prompts
+  if (!raw || raw.length > 120 || raw.includes('\n')) return false;
+  if (/\b(user profile|basic details|my name is|i am|i'm|call me|resume|curriculum vitae|education|certifications|internships|hobbies|family)\b/i.test(raw)) {
+    return false;
+  }
+
+  const p = raw.toLowerCase().replace(/[?!.,;:_]/g, ' ').replace(/\s+/g, ' ').trim();
 
   // 1. Negative Filter: Exclude general software/tech/role questions containing the word "developer"
   const generalDevPatterns = [
@@ -179,16 +188,16 @@ export function isDeveloperQuery(prompt = '') {
     /\bdeveloper vs\b/i
   ];
 
-  // If it's a general developer inquiry and doesn't explicitly refer to LAF, "you", or "purushothaman"
-  const mentionsLafOrSelf = /\b(you|your|yours|yourself|laf|app|platform|purushothaman)\b/i.test(p);
+  // If it's a general developer inquiry and doesn't explicitly refer to LAF or "you"
+  const mentionsLafOrSelf = /\b(you|your|yours|yourself|laf|this app|this ai|this platform)\b/i.test(p);
   for (const pattern of generalDevPatterns) {
     if (pattern.test(p) && !mentionsLafOrSelf) {
       return false;
     }
   }
 
-  // 2. Specific matching for LAF's developer / creator / founder / architect
-  if (/\b(purushothaman|ks purushothaman|k s purushothaman)\b/i.test(p)) {
+  // 2. Only trigger on direct short questions asking about Purushothaman (never mere mentions)
+  if (/^(who is|who's|tell me about|tell about|about|contact|linkedin of|profile of)?\s*(k\s*s\s*|ks\s+)?purushothaman(\s+linkedin|\s+profile|\s+contact)?$/i.test(p)) {
     return true;
   }
 
@@ -255,7 +264,9 @@ export function getDynamicTemporalResponse() {
 }
 
 export function isCapabilitiesQuery(prompt = '') {
-  const p = prompt.toLowerCase().trim().replace(/[?!.,]/g, '');
+  const raw = String(prompt || '').trim();
+  if (!raw || raw.length > 100 || raw.includes('\n')) return false;
+  const p = raw.toLowerCase().replace(/[?!.,]/g, '');
   const capabilitiesTriggers = [
     'what can you do', 'what can you doo', 'what are your capabilities', 'what are your features',
     'what do you do', 'what r your capabilities', 'what can laf do', 'capabilities of laf',
@@ -278,7 +289,9 @@ Ask me anything — I'll keep it short unless you want the deep dive!`;
 }
 
 export function isTemporalQuery(prompt = '') {
-  const p = prompt.toLowerCase().trim().replace(/[?!.,]/g, '');
+  const raw = String(prompt || '').trim();
+  if (!raw || raw.length > 100 || raw.includes('\n')) return false;
+  const p = raw.toLowerCase().replace(/[?!.,]/g, '');
   const queries = [
     'what year are we in', 'what year is it', 'what is the year', 'current year',
     'which year are we in', 'what year we are now', 'what year is now',
@@ -304,6 +317,7 @@ export function normalizeImagePromptText(raw = '') {
 
 export function isImageQuery(prompt = '') {
   if (!prompt || typeof prompt !== 'string') return false;
+  if (prompt.length > 350 || /\n\s*\n/.test(prompt)) return false;
   const p = normalizeImagePromptText(prompt.toLowerCase().trim());
 
   // Negative checks: exclude capability or coding questions

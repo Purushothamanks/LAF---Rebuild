@@ -355,7 +355,9 @@ export function formatUserMemoriesForPrompt(memories = []) {
  */
 export function isMemoryQuery(prompt = '') {
   if (!prompt || typeof prompt !== 'string') return false;
-  const p = prompt.toLowerCase().trim().replace(/[?!.,'"]/g, '');
+  const raw = prompt.trim();
+  if (!raw || raw.length > 140 || raw.includes('\n')) return false;
+  const p = raw.toLowerCase().replace(/[?!.,'"]/g, '');
   if (!p) return false;
 
   const explicitQueries = [

@@ -364,7 +364,7 @@ export async function consolidateLocalTurnAndScan({ username, prompt, assistantT
   const res = await callBrowserGemini({
     tier: 'lite',
     temperature: 0.1,
-    maxOutputTokens: 900,
+    maxOutputTokens: 1400,
     customApiKey,
     systemPrompt: `Extract ONLY explicit, durable facts STATED BY THE USER about themselves (NOT assistant suggestions, NOT questions, NOT hypotheticals, NOT bugs/errors, NOT random topics).
 Allowed userMemories categories: "identity", "role", "tech_stack", "project", "preference", "fact".
@@ -374,11 +374,11 @@ Canonical keys:
 - tech_stack -> "Primary Tech Stack" (real tech/languages/frameworks ONLY)
 - project -> "Active Project"
 - preference -> "Preferences"
-- fact -> "Location", "Company", "Education", "Goal", etc.
+- fact -> "Location", "Company", "Placement", "Education", "Languages", "Contact Email", "Phone", "Certifications", "Internships", "Hobbies", etc.
 If the user did NOT share any durable personal fact, return empty arrays [].
 Return ONLY valid JSON:
 {"userMemories":[{"category":"...","key":"...","value":"...","confidence":0.9}],"nodes":[{"kind":"project|tech|decision|preference|lesson|goal","label":"...","summary":"..."}],"edges":[{"from":"...","relation":"USES|DECIDED|PREFERS","to":"..."}],"insight":null | {"title":"...","severity":"warning","rationale":"...","recommendation":"..."}}`,
-    userPrompt: `USER MESSAGE:\n${cleanPrompt.slice(0, 1500)}\n\nASSISTANT REPLY (context only — DO NOT extract facts the user didn't state):\n${String(assistantText || '').slice(0, 600)}`
+    userPrompt: `USER MESSAGE:\n${cleanPrompt.slice(0, 4500)}\n\nASSISTANT REPLY (context only — DO NOT extract facts the user didn't state):\n${String(assistantText || '').slice(0, 600)}`
   });
 
   const parsed = parseJsonLoose(res?.text || '', null);
