@@ -183,10 +183,9 @@ export default function MemoryVault({ user, token, onBackToChat }) {
         const ct = res.headers.get('content-type') || '';
         if (res.ok && ct.includes('application/json')) {
           const data = await res.json();
-          if (data.success && Array.isArray(data.memories)) {
-            setMemories(data.memories);
-            // Sync with local storage
-            data.memories.forEach(m => saveLocalUserMemory(user?.username, m));
+          if (data.success && Array.isArray(data.memories) && data.memories.length > 0) {
+            const merged = saveLocalUserMemory(user?.username, data.memories, { syncCloud: false });
+            setMemories(merged);
           }
         }
       } catch (err) {
@@ -298,6 +297,8 @@ export default function MemoryVault({ user, token, onBackToChat }) {
     const updatedItem = {
       ...mem,
       value: editValue.trim(),
+      source: 'manual',
+      confidence: 1,
       updatedAt: new Date().toISOString()
     };
 
@@ -743,7 +744,7 @@ export default function MemoryVault({ user, token, onBackToChat }) {
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <span style={{ fontSize: '0.68rem', padding: '2px 8px', borderRadius: '4px', background: 'rgba(255,255,255,0.06)', color: 'var(--text-dim)' }}>
-                            {m.source === 'chat' ? '⚡ Auto-learned' : '✍️ Manual'}
+                            {m.source === 'manual' ? 'Manual' : m.source === 'ai' ? 'AI-Verified' : m.source === 'resume' ? 'Resume' : 'Auto-learned'}
                           </span>
                           <button
                             type="button"

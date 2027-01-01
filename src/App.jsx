@@ -13,8 +13,8 @@ import SettingsModal from './components/SettingsModal';
 import DownloadAppModal from './components/DownloadAppModal';
 import HelpFeedbackModal from './components/HelpFeedbackModal';
 import { apiUrl } from './api';
-import { getLocalUserDb, deleteLocalConversation, loadFullConversationFromVault } from './utils/aiClient';
-import { pullUserVaultFromSupabase, subscribeUserVaultRealtime } from './utils/supabaseSync';
+import { getLocalUserDb, deleteLocalConversation, clearAllLocalConversations, loadFullConversationFromVault } from './utils/aiClient';
+import { pullUserVaultFromSupabase, subscribeUserVaultRealtime, getSyncMeta, isConversationDeleted } from './utils/supabaseSync';
 import { requestAppFullscreen } from './utils/liveSync';
 
 export default function App() {
@@ -220,16 +220,21 @@ export default function App() {
     }
 
     if (!loaded) {
-      // Fallback to local DB
+      // Fallback to local DB (strictly excluding tombstoned/cleared conversations)
       const db = getLocalUserDb(activeUsername);
+      const meta = getSyncMeta(activeUsername);
       if (db && Array.isArray(db.conversations)) {
-        setConversations(db.conversations.map(c => ({
-          id: c.id,
-          title: c.title,
-          createdAt: c.createdAt,
-          updatedAt: c.updatedAt,
-          messageCount: c.messages ? c.messages.length : 0
-        })));
+        setConversations(
+          db.conversations
+            .filter(c => !isConversationDeleted(meta, c))
+            .map(c => ({
+              id: c.id,
+              title: c.title,
+              createdAt: c.createdAt,
+              updatedAt: c.updatedAt,
+              messageCount: c.messages ? c.messages.length : 0
+            }))
+        );
       }
     }
   };
@@ -284,6 +289,13 @@ export default function App() {
 
   const deleteConversation = async (convId) => {
     const activeUsername = user?.username || storedUser;
+
+    // Optimistic immediate UI update
+    setConversations(prev => prev.filter(c => c.id !== convId));
+    if (activeConvId === convId) {
+      startNewChat();
+    }
+
     if (token) {
       try {
         await fetch(apiUrl(`/api/chat/conversation/${convId}`), {
@@ -294,12 +306,9 @@ export default function App() {
     }
 
     if (activeUsername) {
-      deleteLocalConversation(activeUsername, convId);
+      await deleteLocalConversation(activeUsername, convId);
     }
 
-    if (activeConvId === convId) {
-      startNewChat();
-    }
     fetchConversations(token, activeUsername);
   };
 
@@ -308,6 +317,12 @@ export default function App() {
       return;
     }
     const activeUsername = user?.username || storedUser;
+
+    // Optimistic immediate UI clear
+    setConversations([]);
+    setMessages([]);
+    setActiveConvId(null);
+
     if (token) {
       try {
         await fetch(apiUrl('/api/chat/conversations/all'), {
@@ -317,28 +332,9 @@ export default function App() {
       } catch (e) {}
     }
 
-    // Wipe all conversation local databases & IndexedDB
-    Object.keys(localStorage).forEach(k => {
-      if (
-        k.startsWith('laf_user_db_') ||
-        k.startsWith('laf_db_') ||
-        k.startsWith('laf_vault_') ||
-        k.startsWith('laf_conversations') ||
-        k.startsWith('laf_active_') ||
-        k.startsWith('laf_messages_')
-      ) {
-        localStorage.removeItem(k);
-      }
-    });
-
-    if (window.indexedDB) {
-      try { window.indexedDB.deleteDatabase('LAF_Storage_Cluster'); } catch (e) {}
-      try { window.indexedDB.deleteDatabase('LAF_AI_VAULT'); } catch (e) {}
+    if (activeUsername) {
+      await clearAllLocalConversations(activeUsername);
     }
-
-    setConversations([]);
-    setMessages([]);
-    setActiveConvId(null);
   };
 
   const startNewChat = () => {

@@ -1,9 +1,9 @@
 {
-  "version": "1.7.0",
-  "buildId": "laf-realtime-concise-v170-20270101",
-  "buildTimestamp": 1798773400000,
+  "version": "1.8.0",
+  "buildId": "laf-delete-sync-memory-v180-20270101",
+  "buildTimestamp": 1798774200000,
   "title": "App Update",
-  "subtext": "Real-time daily trends, live news, accurate date grounding & concise answers",
+  "subtext": "Permanent conversation deletion sync & smarter Knowledge Vault memory accuracy",
   "fullscreen": true,
-  "updatedAt": "2027-01-01T08:47:00+05:30"
+  "updatedAt": "2027-01-01T09:00:00+05:30"
 }

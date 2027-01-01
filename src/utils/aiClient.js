@@ -8,6 +8,7 @@ import { searchCustomKnowledge } from './customKnowledge.js';
 import { 
   idbSaveConversation, 
   idbDeleteConversation, 
+  idbClearUserConversations,
   idbGetConversation, 
   idbGetAllConversations 
 } from './indexedDbVault.js';
@@ -27,7 +28,19 @@ import {
   runClientRedTeamAudit,
   consolidateLocalTurnAndScan
 } from './realtimeCognitiveEngine.js';
-import { schedulePushUserVaultToSupabase } from './supabaseSync.js';
+import {
+  schedulePushUserVaultToSupabase,
+  pushUserVaultNow,
+  getSyncMeta,
+  isConversationDeleted,
+  isMemoryDeleted,
+  recordDeletedConversation,
+  recordClearedAllConversations,
+  clearTombstoneForConversation,
+  recordDeletedMemory,
+  recordClearedAllMemories,
+  clearTombstoneForMemory
+} from './supabaseSync.js';
 import {
   getTemporalContext,
   buildLiveGroundingContext,
@@ -861,12 +874,17 @@ export async function generateRealtimeResponse({
         auditReport = audited.auditReport;
       }
 
-      // Async real-time Knowledge Graph & Anticipatory Insights update in browser
+      // Async real-time Knowledge Graph, User Context Memory & Anticipatory Insights update in browser
       consolidateLocalTurnAndScan({
         username,
         prompt: cleanPrompt,
         assistantText: finalText,
-        customApiKey: candidateGeminiKey
+        customApiKey: candidateGeminiKey,
+        onMemoriesExtracted: (aiMems) => {
+          if (Array.isArray(aiMems) && aiMems.length > 0) {
+            saveLocalUserMemory(username, aiMems);
+          }
+        }
       }).catch(() => {});
 
       return {
@@ -1122,6 +1140,7 @@ export function saveLocalConversation(username, convId, title, messages) {
   }
 
   // 1. Asynchronously persist full, uncapped conversation to IndexedDB (virtually unlimited quota)
+  clearTombstoneForConversation(username, conv.id);
   const fullConvRecord = {
     ...conv,
     messages: Array.isArray(messages) ? [...messages] : []
@@ -1141,17 +1160,51 @@ export function saveLocalConversation(username, convId, title, messages) {
   return conv;
 }
 
-export function deleteLocalConversation(username, convId) {
+export async function deleteLocalConversation(username, convId) {
   if (!username || !convId) return;
+  recordDeletedConversation(username, convId);
   const db = getLocalUserDb(username);
   if (db) {
     db.conversations = (db.conversations || []).filter(c => c.id !== convId);
     safeSetUserDb(`laf_user_db_${username.toLowerCase()}`, db);
   }
   try {
-    idbDeleteConversation(username, convId);
+    await idbDeleteConversation(username, convId);
   } catch (e) {}
-  schedulePushUserVaultToSupabase(username);
+  try {
+    await pushUserVaultNow(username);
+  } catch (e) {}
+}
+
+export async function clearAllLocalConversations(username) {
+  if (!username) return;
+  const u = username.toLowerCase().trim();
+  recordClearedAllConversations(u);
+
+  const db = getLocalUserDb(username);
+  if (db) {
+    db.conversations = [];
+    safeSetUserDb(`laf_user_db_${u}`, db);
+  }
+
+  Object.keys(localStorage).forEach((k) => {
+    if (
+      k.startsWith('laf_db_') ||
+      k.startsWith('laf_vault_') ||
+      k.startsWith('laf_conversations') ||
+      k.startsWith('laf_active_') ||
+      k.startsWith('laf_messages_')
+    ) {
+      localStorage.removeItem(k);
+    }
+  });
+
+  try {
+    await idbClearUserConversations(u);
+  } catch (e) {}
+  try {
+    await pushUserVaultNow(username);
+  } catch (e) {}
 }
 
 export async function loadFullConversationFromVault(username, convId) {
@@ -1213,23 +1266,26 @@ export function getLocalUserMemories(username = '') {
   if (typeof window === 'undefined') return [];
   const u = (username || 'default').toLowerCase().trim();
   const key = `laf_context_memories_${u}`;
+  const meta = getSyncMeta(u);
   try {
     const raw = localStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.filter(m => !isMemoryDeleted(meta, m));
+      }
     }
   } catch (e) {}
 
   const db = getLocalUserDb(username);
   if (db && Array.isArray(db.contextMemories) && db.contextMemories.length > 0) {
-    return db.contextMemories;
+    return db.contextMemories.filter(m => !isMemoryDeleted(meta, m));
   }
 
-  // Self-healing recovery: If memories are empty, scan past conversations for resume/profile
-  if (db && Array.isArray(db.conversations) && db.conversations.length > 0) {
+  // Only auto-recover from history if the user has NEVER explicitly cleared their memory vault
+  if (!meta.clearedMemoriesAt && db && Array.isArray(db.conversations) && db.conversations.length > 0) {
     try {
-      const recovered = scanHistoryForUserMemories(db.conversations);
+      const recovered = scanHistoryForUserMemories(db.conversations).filter(m => !isMemoryDeleted(meta, m));
       if (recovered && recovered.length > 0) {
         saveLocalUserMemory(username, recovered);
         return recovered;
@@ -1240,14 +1296,28 @@ export function getLocalUserMemories(username = '') {
   return [];
 }
 
-export function saveLocalUserMemory(username = '', memoryItem) {
+export function saveLocalUserMemory(username = '', memoryItem, { syncCloud = true } = {}) {
   if (typeof window === 'undefined') return [];
   const u = (username || 'default').toLowerCase().trim();
   const key = `laf_context_memories_${u}`;
+  const meta = getSyncMeta(u);
   const current = getLocalUserMemories(username);
-  const items = Array.isArray(memoryItem) ? memoryItem : [memoryItem];
+  const rawItems = Array.isArray(memoryItem) ? memoryItem : [memoryItem];
+
+  // Skip tombstoned memories for auto-learned items; manual adds always clear the tombstone
+  const items = rawItems.filter((item) => {
+    if (!item?.key || !item?.value) return false;
+    if (item.source === 'manual') {
+      clearTombstoneForMemory(username, item);
+      return true;
+    }
+    return !isMemoryDeleted(meta, item);
+  });
+
+  if (items.length === 0) return current;
+
   const updated = mergeUserMemories(current, items);
-  
+
   try {
     localStorage.setItem(key, JSON.stringify(updated));
   } catch (e) {}
@@ -1259,7 +1329,10 @@ export function saveLocalUserMemory(username = '', memoryItem) {
       safeSetUserDb(`laf_user_db_${u}`, db);
     }
   } catch (e) {}
-  schedulePushUserVaultToSupabase(username);
+
+  if (syncCloud) {
+    schedulePushUserVaultToSupabase(username);
+  }
 
   return updated;
 }
@@ -1269,6 +1342,10 @@ export function deleteLocalUserMemory(username = '', memoryId) {
   const u = (username || 'default').toLowerCase().trim();
   const key = `laf_context_memories_${u}`;
   const current = getLocalUserMemories(username);
+  const target = current.find(m => m.id === memoryId);
+  if (target) {
+    recordDeletedMemory(username, target);
+  }
   const updated = current.filter(m => m.id !== memoryId);
 
   try {
@@ -1282,7 +1359,7 @@ export function deleteLocalUserMemory(username = '', memoryId) {
       safeSetUserDb(`laf_user_db_${u}`, db);
     }
   } catch (e) {}
-  schedulePushUserVaultToSupabase(username);
+  pushUserVaultNow(username).catch(() => {});
 
   return updated;
 }
@@ -1291,6 +1368,7 @@ export function clearLocalUserMemories(username = '') {
   if (typeof window === 'undefined') return [];
   const u = (username || 'default').toLowerCase().trim();
   const key = `laf_context_memories_${u}`;
+  recordClearedAllMemories(username);
   try {
     localStorage.removeItem(key);
   } catch (e) {}
@@ -1302,7 +1380,7 @@ export function clearLocalUserMemories(username = '') {
       safeSetUserDb(`laf_user_db_${u}`, db);
     }
   } catch (e) {}
-  schedulePushUserVaultToSupabase(username);
+  pushUserVaultNow(username).catch(() => {});
 
   return [];
 }

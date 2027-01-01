@@ -4,8 +4,8 @@
  * cache wiping, and Gemini-style edge-to-edge fullscreen execution.
  */
 
-export const CURRENT_BUILD_ID = 'laf-live-sync-v160-mobile-copilot-20261212';
-export const CURRENT_BUILD_TIMESTAMP = 1797070000000;
+export const CURRENT_BUILD_ID = 'laf-delete-sync-memory-v180-20270101';
+export const CURRENT_BUILD_TIMESTAMP = 1798774200000;
 
 /**
  * Strictly identifies if the user is running inside the installed Mobile App

@@ -16,8 +16,9 @@ const CATEGORIES = {
 
 const FALSE_POSITIVE_ROLES = [
   'sorry', 'asking', 'testing', 'trying', 'wondering', 'confused', 'getting',
-  'ready', 'happy', 'fine', 'good', 'okay', 'here', 'back', 'done', 'sure',
-  'curious', 'looking', 'going', 'hoping', 'thinking', 'just', 'not'
+  'ready', 'happy', 'fine', 'good', 'okay', 'ok', 'here', 'back', 'done', 'sure',
+  'curious', 'looking', 'going', 'hoping', 'thinking', 'just', 'not', 'still',
+  'really', 'very', 'also', 'tired', 'busy', 'free', 'late', 'early', 'stuck', 'lost'
 ];
 
 function cleanValue(v) {

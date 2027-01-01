@@ -210,6 +210,13 @@ export function deleteLocalGraphNode(username = 'user', nodeId) {
   return graph;
 }
 
+export function clearLocalGraph(username = 'user') {
+  const empty = { nodes: [], edges: [], events: [] };
+  saveLocalGraph(username, empty);
+  schedulePushUserVaultToSupabase(username);
+  return empty;
+}
+
 export function queryLocalGraphFormatted(username = 'user', queryText = '', limit = 8) {
   const { nodes } = getLocalGraph(username);
   const active = nodes.filter((n) => !n.validTo);
@@ -348,19 +355,49 @@ export function dismissLocalProactiveInsight(username = 'user', id) {
   }
 }
 
-export async function consolidateLocalTurnAndScan({ username, prompt, assistantText, customApiKey = '' }) {
-  if (!prompt || prompt.length < 30) return [];
+export async function consolidateLocalTurnAndScan({ username, prompt, assistantText, customApiKey = '', onMemoriesExtracted = null }) {
+  const cleanPrompt = String(prompt || '').trim();
+  if (!cleanPrompt) return [];
+  const hasPersonalSignal = /\b(i am|i'm|my name|call me|i work|i live|i'm from|based in|my role|my job|my stack|my tech|my project|i build|i'm building|i use|i prefer|my goal|my company|joined|studying|graduated|always reply|always write)\b/i.test(cleanPrompt);
+  if (cleanPrompt.length < 14 || (!hasPersonalSignal && cleanPrompt.length < 40)) return [];
+
   const res = await callBrowserGemini({
     tier: 'lite',
-    temperature: 0.15,
+    temperature: 0.1,
     maxOutputTokens: 900,
     customApiKey,
-    systemPrompt: `Extract durable user knowledge & any high-confidence future architectural bottleneck warning.
-Return ONLY JSON:
-{"nodes":[{"kind":"project|tech|decision|preference|lesson|goal","label":"...","summary":"..."}],"edges":[{"from":"...","relation":"USES|DECIDED|PREFERS","to":"..."}],"insight":null | {"title":"...","severity":"warning","rationale":"...","recommendation":"..."}}`,
-    userPrompt: `USER:\n${prompt.slice(0, 1500)}\n\nASSISTANT:\n${String(assistantText || '').slice(0, 1000)}`
+    systemPrompt: `Extract ONLY explicit, durable facts STATED BY THE USER about themselves (NOT assistant suggestions, NOT questions, NOT hypotheticals, NOT bugs/errors, NOT random topics).
+Allowed userMemories categories: "identity", "role", "tech_stack", "project", "preference", "fact".
+Canonical keys:
+- identity -> "Name"
+- role -> "Role / Profession"
+- tech_stack -> "Primary Tech Stack" (real tech/languages/frameworks ONLY)
+- project -> "Active Project"
+- preference -> "Preferences"
+- fact -> "Location", "Company", "Education", "Goal", etc.
+If the user did NOT share any durable personal fact, return empty arrays [].
+Return ONLY valid JSON:
+{"userMemories":[{"category":"...","key":"...","value":"...","confidence":0.9}],"nodes":[{"kind":"project|tech|decision|preference|lesson|goal","label":"...","summary":"..."}],"edges":[{"from":"...","relation":"USES|DECIDED|PREFERS","to":"..."}],"insight":null | {"title":"...","severity":"warning","rationale":"...","recommendation":"..."}}`,
+    userPrompt: `USER MESSAGE:\n${cleanPrompt.slice(0, 1500)}\n\nASSISTANT REPLY (context only — DO NOT extract facts the user didn't state):\n${String(assistantText || '').slice(0, 600)}`
   });
+
   const parsed = parseJsonLoose(res?.text || '', null);
+
+  if (Array.isArray(parsed?.userMemories) && parsed.userMemories.length > 0 && typeof onMemoriesExtracted === 'function') {
+    const validMems = parsed.userMemories
+      .filter((m) => m?.category && m?.key && m?.value && Number(m.confidence ?? 0.9) >= 0.78)
+      .map((m) => ({
+        category: String(m.category).toLowerCase(),
+        key: String(m.key).trim(),
+        value: String(m.value).trim(),
+        confidence: Number(m.confidence ?? 0.9),
+        source: 'ai'
+      }));
+    if (validMems.length > 0) {
+      try { onMemoriesExtracted(validMems); } catch {}
+    }
+  }
+
   if (parsed?.nodes?.length) {
     upsertLocalGraphBatch(username, { nodes: parsed.nodes, edges: parsed.edges || [] });
   }

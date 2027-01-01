@@ -1,18 +1,24 @@
 import { createClient } from '@supabase/supabase-js';
-import { idbGetAllConversations, idbSaveConversation } from './indexedDbVault.js';
+import {
+  idbGetAllConversations,
+  idbSaveConversation,
+  idbDeleteConversation,
+  idbClearUserConversations
+} from './indexedDbVault.js';
 import { getLocalGraph, upsertLocalGraphBatch } from './realtimeCognitiveEngine.js';
 
 /**
  * LAF 24/7 Supabase Cloud Realtime Sync Engine
- * Encrypts conversations, Legacy Knowledge Graph, Context Memories, and Proactive Insights
- * client-side using WebCrypto AES-256-GCM before syncing to `public.laf_user_vault`,
- * then streams live cross-device updates over Supabase Realtime.
+ * Encrypts conversations, deletion tombstones, Legacy Knowledge Graph, Context Memories,
+ * and Proactive Insights client-side using WebCrypto AES-256-GCM before syncing to
+ * `public.laf_user_vault`, then streams live cross-device updates over Supabase Realtime.
  */
 
 const SUPABASE_URL = import.meta.env?.VITE_SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = import.meta.env?.VITE_SUPABASE_ANON_KEY || '';
 const VAULT_TABLE = 'laf_user_vault';
 const CLIENT_INSTANCE_ID = `cli_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+const MAX_TOMBSTONES = 200;
 
 let supabaseClient = null;
 let pushTimers = new Map();
@@ -143,54 +149,210 @@ function safeJsonParse(raw, fallback) {
   }
 }
 
+// =========================================================================
+// DELETION TOMBSTONES (prevents deleted chats/memories from resurrecting)
+// =========================================================================
+function syncMetaKey(username = '') {
+  return `laf_sync_meta_${String(username || '').trim().toLowerCase()}`;
+}
+
+function emptySyncMeta() {
+  return {
+    deletedConvIds: {},
+    clearedConvsAt: 0,
+    deletedMemoryKeys: {},
+    clearedMemoriesAt: 0
+  };
+}
+
+function pruneMap(mapObj = {}, maxEntries = MAX_TOMBSTONES) {
+  const entries = Object.entries(mapObj || {}).filter(([, ts]) => Number(ts) > 0);
+  if (entries.length <= maxEntries) return Object.fromEntries(entries);
+  entries.sort((a, b) => Number(b[1]) - Number(a[1]));
+  return Object.fromEntries(entries.slice(0, maxEntries));
+}
+
+export function getSyncMeta(username = '') {
+  if (typeof window === 'undefined' || !username) return emptySyncMeta();
+  const parsed = safeJsonParse(localStorage.getItem(syncMetaKey(username)) || 'null', null);
+  return {
+    deletedConvIds: parsed?.deletedConvIds && typeof parsed.deletedConvIds === 'object' ? parsed.deletedConvIds : {},
+    clearedConvsAt: Number(parsed?.clearedConvsAt || 0),
+    deletedMemoryKeys: parsed?.deletedMemoryKeys && typeof parsed.deletedMemoryKeys === 'object' ? parsed.deletedMemoryKeys : {},
+    clearedMemoriesAt: Number(parsed?.clearedMemoriesAt || 0)
+  };
+}
+
+function saveSyncMeta(username = '', meta) {
+  if (typeof window === 'undefined' || !username) return;
+  try {
+    localStorage.setItem(syncMetaKey(username), JSON.stringify({
+      deletedConvIds: pruneMap(meta.deletedConvIds),
+      clearedConvsAt: Number(meta.clearedConvsAt || 0),
+      deletedMemoryKeys: pruneMap(meta.deletedMemoryKeys),
+      clearedMemoriesAt: Number(meta.clearedMemoriesAt || 0)
+    }));
+  } catch {}
+}
+
+function mergeSyncMeta(localMeta, remoteMeta) {
+  const merged = emptySyncMeta();
+  merged.clearedConvsAt = Math.max(Number(localMeta?.clearedConvsAt || 0), Number(remoteMeta?.clearedConvsAt || 0));
+  merged.clearedMemoriesAt = Math.max(Number(localMeta?.clearedMemoriesAt || 0), Number(remoteMeta?.clearedMemoriesAt || 0));
+
+  for (const src of [localMeta?.deletedConvIds || {}, remoteMeta?.deletedConvIds || {}]) {
+    for (const [id, ts] of Object.entries(src)) {
+      const n = Number(ts || 0);
+      if (n > 0) merged.deletedConvIds[id] = Math.max(Number(merged.deletedConvIds[id] || 0), n);
+    }
+  }
+  for (const src of [localMeta?.deletedMemoryKeys || {}, remoteMeta?.deletedMemoryKeys || {}]) {
+    for (const [k, ts] of Object.entries(src)) {
+      const n = Number(ts || 0);
+      if (n > 0) merged.deletedMemoryKeys[k] = Math.max(Number(merged.deletedMemoryKeys[k] || 0), n);
+    }
+  }
+
+  merged.deletedConvIds = pruneMap(merged.deletedConvIds);
+  merged.deletedMemoryKeys = pruneMap(merged.deletedMemoryKeys);
+  return merged;
+}
+
+export function isConversationDeleted(meta, conv) {
+  if (!conv?.id) return true;
+  const convTime = new Date(conv.updatedAt || conv.createdAt || 0).getTime();
+  const clearedAt = Number(meta?.clearedConvsAt || 0);
+  if (clearedAt > 0 && convTime <= clearedAt) return true;
+  const deletedAt = Number(meta?.deletedConvIds?.[conv.id] || 0);
+  if (deletedAt > 0 && convTime <= deletedAt) return true;
+  return false;
+}
+
+export function memoryCanonicalKey(mem = {}) {
+  return `${String(mem.category || 'fact').toLowerCase()}:${String(mem.key || '').trim().toLowerCase()}`;
+}
+
+export function isMemoryDeleted(meta, mem) {
+  if (!mem?.key) return true;
+  const memTime = new Date(mem.updatedAt || mem.createdAt || 0).getTime();
+  const clearedAt = Number(meta?.clearedMemoriesAt || 0);
+  if (clearedAt > 0 && memTime <= clearedAt) return true;
+  const k = memoryCanonicalKey(mem);
+  const deletedAt = Number(meta?.deletedMemoryKeys?.[k] || 0);
+  if (deletedAt > 0 && memTime <= deletedAt) return true;
+  return false;
+}
+
+export function recordDeletedConversation(username, convId) {
+  if (!username || !convId) return;
+  const meta = getSyncMeta(username);
+  meta.deletedConvIds[convId] = Date.now();
+  saveSyncMeta(username, meta);
+}
+
+export function recordClearedAllConversations(username) {
+  if (!username) return;
+  const meta = getSyncMeta(username);
+  meta.clearedConvsAt = Date.now();
+  meta.deletedConvIds = {};
+  saveSyncMeta(username, meta);
+}
+
+export function clearTombstoneForConversation(username, convId) {
+  if (!username || !convId) return;
+  const meta = getSyncMeta(username);
+  if (meta.deletedConvIds[convId]) {
+    delete meta.deletedConvIds[convId];
+    saveSyncMeta(username, meta);
+  }
+}
+
+export function recordDeletedMemory(username, mem) {
+  if (!username || !mem?.key) return;
+  const meta = getSyncMeta(username);
+  meta.deletedMemoryKeys[memoryCanonicalKey(mem)] = Date.now();
+  saveSyncMeta(username, meta);
+}
+
+export function recordClearedAllMemories(username) {
+  if (!username) return;
+  const meta = getSyncMeta(username);
+  meta.clearedMemoriesAt = Date.now();
+  meta.deletedMemoryKeys = {};
+  saveSyncMeta(username, meta);
+}
+
+export function clearTombstoneForMemory(username, mem) {
+  if (!username || !mem?.key) return;
+  const meta = getSyncMeta(username);
+  const k = memoryCanonicalKey(mem);
+  if (meta.deletedMemoryKeys[k]) {
+    delete meta.deletedMemoryKeys[k];
+    saveSyncMeta(username, meta);
+  }
+}
+
+// =========================================================================
+// SNAPSHOT COLLECT & APPLY
+// =========================================================================
 export async function collectLocalVaultSnapshot(username) {
   const u = String(username || '').trim().toLowerCase();
+  const meta = getSyncMeta(u);
   const idbConvs = await idbGetAllConversations(u);
-  const compactConvs = (idbConvs || []).slice(0, 40).map((c) => ({
-    id: c.id,
-    title: c.title,
-    createdAt: c.createdAt,
-    updatedAt: c.updatedAt,
-    messages: (c.messages || []).slice(-60).map((m) => ({
-      role: m.role,
-      content: m.content,
-      provider: m.provider,
-      auditReport: m.auditReport || null,
-      nuanceState: m.nuanceState || null,
-      nuanceLabel: m.nuanceLabel || null,
-      timestamp: m.timestamp,
-      attachment: m.attachment
-        ? {
-            name: m.attachment.name,
-            size: m.attachment.size,
-            formattedSize: m.attachment.formattedSize,
-            mimeType: m.attachment.mimeType,
-            isImage: m.attachment.isImage,
-            isPdf: m.attachment.isPdf
-          }
-        : null
-    }))
-  }));
+  const compactConvs = (idbConvs || [])
+    .filter((c) => !isConversationDeleted(meta, c))
+    .slice(0, 40)
+    .map((c) => ({
+      id: c.id,
+      title: c.title,
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt,
+      messages: (c.messages || []).slice(-60).map((m) => ({
+        role: m.role,
+        content: m.content,
+        provider: m.provider,
+        auditReport: m.auditReport || null,
+        nuanceState: m.nuanceState || null,
+        nuanceLabel: m.nuanceLabel || null,
+        timestamp: m.timestamp,
+        attachment: m.attachment
+          ? {
+              name: m.attachment.name,
+              size: m.attachment.size,
+              formattedSize: m.attachment.formattedSize,
+              mimeType: m.attachment.mimeType,
+              isImage: m.attachment.isImage,
+              isPdf: m.attachment.isPdf
+            }
+          : null
+      }))
+    }));
 
   const graph = getLocalGraph(u);
-  const memories = safeJsonParse(localStorage.getItem(`laf_context_memories_${u}`) || '[]', []);
+  const memories = safeJsonParse(localStorage.getItem(`laf_context_memories_${u}`) || '[]', [])
+    .filter((m) => !isMemoryDeleted(meta, m));
   const directives = safeJsonParse(localStorage.getItem(`laf_directives_${u}`) || '[]', []);
   const insights = safeJsonParse(localStorage.getItem(`laf_proactive_v1_${u}`) || '[]', []);
   const cloudAgencyConfig = safeJsonParse(localStorage.getItem(`laf_cloud_agency_cfg_${u}`) || 'null', null);
   const cloudAgencyActions = safeJsonParse(localStorage.getItem(`laf_cloud_agency_actions_${u}`) || '[]', []);
 
-  // Also include localStorage conversations if IndexedDB was not populated yet
+  // Merge localStorage conversations (excluding tombstoned/cleared ones)
   const lsDb = safeJsonParse(localStorage.getItem(`laf_user_db_${u}`) || 'null', null);
   const convMap = new Map();
   if (lsDb && Array.isArray(lsDb.conversations)) {
-    lsDb.conversations.forEach((c) => { if (c?.id) convMap.set(c.id, c); });
+    lsDb.conversations.forEach((c) => {
+      if (c?.id && !isConversationDeleted(meta, c)) convMap.set(c.id, c);
+    });
   }
-  compactConvs.forEach((c) => { if (c?.id) convMap.set(c.id, c); });
+  compactConvs.forEach((c) => {
+    if (c?.id && !isConversationDeleted(meta, c)) convMap.set(c.id, c);
+  });
   const mergedCompactConvs = Array.from(convMap.values()).slice(0, 40);
 
   return {
-    version: 1,
+    version: 2,
     updatedAt: new Date().toISOString(),
+    syncMeta: meta,
     conversations: mergedCompactConvs,
     knowledgeGraph: graph,
     contextMemories: Array.isArray(memories) ? memories : [],
@@ -205,34 +367,67 @@ async function applyCloudSnapshot(username, cloudData) {
   if (!cloudData || typeof cloudData !== 'object') return false;
   const u = String(username || '').trim().toLowerCase();
 
-  // 1. Merge conversations by ID & updatedAt into IndexedDB and localStorage summary
+  // 0. Merge deletion tombstones FIRST so deleted/cleared items are never resurrected
+  const mergedMeta = mergeSyncMeta(getSyncMeta(u), cloudData.syncMeta || emptySyncMeta());
+  saveSyncMeta(u, mergedMeta);
+
+  // 1. Sync conversations (purge tombstoned/cleared locally, compare strictly by updatedAt)
+  const localConvs = await idbGetAllConversations(u);
+  const localMap = new Map();
+  const idsToDeleteLocally = [];
+
+  for (const lc of localConvs || []) {
+    if (!lc?.id) continue;
+    if (isConversationDeleted(mergedMeta, lc)) {
+      idsToDeleteLocally.push(lc.id);
+    } else {
+      localMap.set(lc.id, lc);
+    }
+  }
+
+  // Also check localStorage DB for any tombstoned items
+  const existingDb = safeJsonParse(localStorage.getItem(`laf_user_db_${u}`) || 'null', {
+    username,
+    createdAt: new Date().toISOString(),
+    conversations: [],
+    userPreferences: { theme: 'dark', conciseness: 'short' }
+  });
+  if (Array.isArray(existingDb.conversations)) {
+    for (const lc of existingDb.conversations) {
+      if (lc?.id && !isConversationDeleted(mergedMeta, lc) && !localMap.has(lc.id)) {
+        localMap.set(lc.id, lc);
+      }
+    }
+  }
+
+  if (mergedMeta.clearedConvsAt > 0 && localMap.size === 0 && idsToDeleteLocally.length === (localConvs || []).length && (localConvs || []).length > 0) {
+    await idbClearUserConversations(u);
+  } else {
+    for (const delId of idsToDeleteLocally) {
+      await idbDeleteConversation(u, delId);
+    }
+  }
+
   if (Array.isArray(cloudData.conversations)) {
-    const localConvs = await idbGetAllConversations(u);
-    const localMap = new Map((localConvs || []).map((c) => [c.id, c]));
     for (const remoteConv of cloudData.conversations) {
-      if (!remoteConv?.id) continue;
+      if (!remoteConv?.id || isConversationDeleted(mergedMeta, remoteConv)) continue;
       const local = localMap.get(remoteConv.id);
       const remoteTime = new Date(remoteConv.updatedAt || remoteConv.createdAt || 0).getTime();
       const localTime = local ? new Date(local.updatedAt || local.createdAt || 0).getTime() : 0;
-      if (!local || remoteTime > localTime || (remoteConv.messages?.length || 0) > (local.messages?.length || 0)) {
+      if (!local || remoteTime > localTime) {
         await idbSaveConversation(u, remoteConv);
         localMap.set(remoteConv.id, remoteConv);
       }
     }
-    try {
-      const existingDb = safeJsonParse(localStorage.getItem(`laf_user_db_${u}`) || 'null', {
-        username,
-        createdAt: new Date().toISOString(),
-        conversations: [],
-        userPreferences: { theme: 'dark', conciseness: 'short' }
-      });
-      const mergedList = Array.from(localMap.values()).sort(
-        (a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0)
-      );
-      existingDb.conversations = mergedList.slice(0, 30);
-      localStorage.setItem(`laf_user_db_${u}`, JSON.stringify(existingDb));
-    } catch {}
   }
+
+  try {
+    const mergedList = Array.from(localMap.values()).sort(
+      (a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0)
+    );
+    existingDb.conversations = mergedList.slice(0, 30);
+    localStorage.setItem(`laf_user_db_${u}`, JSON.stringify(existingDb));
+  } catch {}
 
   // 2. Merge Knowledge Graph (avoid triggering re-push echo)
   if (cloudData.knowledgeGraph?.nodes?.length) {
@@ -242,17 +437,39 @@ async function applyCloudSnapshot(username, cloudData) {
     }, { skipCloudSync: true });
   }
 
-  // 3. Merge Context Memories
-  if (Array.isArray(cloudData.contextMemories) && cloudData.contextMemories.length > 0) {
-    const localMem = safeJsonParse(localStorage.getItem(`laf_context_memories_${u}`) || '[]', []);
-    const byKey = new Map();
-    [...localMem, ...cloudData.contextMemories].forEach((m) => {
-      if (!m?.key) return;
-      const k = `${m.category || 'fact'}:${m.key.toLowerCase()}`;
+  // 3. Merge Context Memories (strictly honoring tombstones & manual precedence)
+  const localMem = safeJsonParse(localStorage.getItem(`laf_context_memories_${u}`) || '[]', [])
+    .filter((m) => !isMemoryDeleted(mergedMeta, m));
+  const remoteMem = Array.isArray(cloudData.contextMemories)
+    ? cloudData.contextMemories.filter((m) => !isMemoryDeleted(mergedMeta, m))
+    : [];
+
+  const byKey = new Map();
+  for (const m of [...localMem, ...remoteMem]) {
+    if (!m?.key) continue;
+    const k = memoryCanonicalKey(m);
+    const existing = byKey.get(k);
+    if (!existing) {
       byKey.set(k, m);
-    });
-    localStorage.setItem(`laf_context_memories_${u}`, JSON.stringify(Array.from(byKey.values())));
+      continue;
+    }
+    const existingManual = existing.source === 'manual';
+    const nextManual = m.source === 'manual';
+    if (existingManual && !nextManual) continue;
+    if (nextManual && !existingManual) {
+      byKey.set(k, m);
+      continue;
+    }
+    const existingTs = new Date(existing.updatedAt || existing.createdAt || 0).getTime();
+    const nextTs = new Date(m.updatedAt || m.createdAt || 0).getTime();
+    if (nextTs >= existingTs) byKey.set(k, m);
   }
+  const mergedMemories = Array.from(byKey.values());
+  localStorage.setItem(`laf_context_memories_${u}`, JSON.stringify(mergedMemories));
+  try {
+    existingDb.contextMemories = mergedMemories;
+    localStorage.setItem(`laf_user_db_${u}`, JSON.stringify(existingDb));
+  } catch {}
 
   // 4. Merge Proactive Insights
   if (Array.isArray(cloudData.proactiveInsights) && cloudData.proactiveInsights.length > 0) {
@@ -342,6 +559,21 @@ export function schedulePushUserVaultToSupabase(username, delayMs = 600) {
     pushUserVaultToSupabase(username).catch(() => {});
   }, delayMs);
   pushTimers.set(key, tid);
+}
+
+/**
+ * Cancels any pending debounced push and pushes immediately (used on delete & clear-all).
+ */
+export async function pushUserVaultNow(username) {
+  if (!isSupabaseConfigured() || !username || tableMissingFlag) {
+    return { synced: false, reason: tableMissingFlag ? 'schema_pending' : 'unconfigured' };
+  }
+  const key = String(username).trim().toLowerCase();
+  if (pushTimers.has(key)) {
+    clearTimeout(pushTimers.get(key));
+    pushTimers.delete(key);
+  }
+  return pushUserVaultToSupabase(username);
 }
 
 export async function pushUserVaultToSupabase(username) {

@@ -15,6 +15,13 @@ function getIndexedDB() {
   return window.indexedDB || window.mozIndexedDB || window.webkitIndexedDB || window.msIndexedDB;
 }
 
+export function closeDb() {
+  if (dbInstance) {
+    try { dbInstance.close(); } catch {}
+    dbInstance = null;
+  }
+}
+
 export function openDb() {
   return new Promise((resolve) => {
     const idb = getIndexedDB();
@@ -42,6 +49,8 @@ export function openDb() {
 
       request.onsuccess = (e) => {
         dbInstance = e.target.result;
+        dbInstance.onversionchange = () => closeDb();
+        dbInstance.onclose = () => { dbInstance = null; };
         resolve(dbInstance);
       };
 
@@ -57,10 +66,10 @@ export function openDb() {
 }
 
 export async function idbSaveConversation(username, conv) {
-  if (!username || !conv || !conv.id) return;
+  if (!username || !conv || !conv.id) return false;
   try {
     const db = await openDb();
-    if (!db) return;
+    if (!db) return false;
 
     const u = username.toLowerCase().trim();
     const key = `${u}:${conv.id}`;
@@ -81,12 +90,13 @@ export async function idbSaveConversation(username, conv) {
         const req = store.put(record);
         req.onsuccess = () => resolve(true);
         req.onerror = () => resolve(false);
-      } catch (e) {
+      } catch {
         resolve(false);
       }
     });
   } catch (err) {
     console.warn('[LAF IDB] Save error:', err);
+    return false;
   }
 }
 
@@ -106,11 +116,11 @@ export async function idbGetConversation(username, convId) {
         const req = store.get(key);
         req.onsuccess = (e) => resolve(e.target.result || null);
         req.onerror = () => resolve(null);
-      } catch (e) {
+      } catch {
         resolve(null);
       }
     });
-  } catch (err) {
+  } catch {
     return null;
   }
 }
@@ -135,20 +145,20 @@ export async function idbGetAllConversations(username) {
           resolve(list);
         };
         req.onerror = () => resolve([]);
-      } catch (e) {
+      } catch {
         resolve([]);
       }
     });
-  } catch (err) {
+  } catch {
     return [];
   }
 }
 
 export async function idbDeleteConversation(username, convId) {
-  if (!username || !convId) return;
+  if (!username || !convId) return false;
   try {
     const db = await openDb();
-    if (!db) return;
+    if (!db) return false;
 
     const u = username.toLowerCase().trim();
     const key = `${u}:${convId}`;
@@ -158,13 +168,50 @@ export async function idbDeleteConversation(username, convId) {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
         const req = store.delete(key);
-        req.onsuccess = () => resolve(true);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
         req.onerror = () => resolve(false);
-      } catch (e) {
+      } catch {
         resolve(false);
       }
     });
   } catch (err) {
     console.warn('[LAF IDB] Delete error:', err);
+    return false;
+  }
+}
+
+/**
+ * Reliably deletes every conversation belonging to a user inside the active open connection.
+ * (Unlike deleteDatabase(), this is never blocked by open tabs or cached dbInstance handles.)
+ */
+export async function idbClearUserConversations(username) {
+  if (!username) return false;
+  try {
+    const db = await openDb();
+    if (!db) return false;
+
+    const u = username.toLowerCase().trim();
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const index = store.index('username');
+        const keyReq = index.getAllKeys(u);
+        keyReq.onsuccess = (e) => {
+          const keys = e.target.result || [];
+          keys.forEach((k) => store.delete(k));
+        };
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        keyReq.onerror = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    });
+  } catch (err) {
+    console.warn('[LAF IDB] Clear user conversations error:', err);
+    return false;
   }
 }
