@@ -11,47 +11,44 @@ const { auditGeneratedResponse } = require('./redTeamAuditor');
 const { runInSandbox } = require('./sandboxEngine');
 const { collectCandidateKeys } = require('./llmHelper');
 
-function getSystemPrompt() {
-  const now = new Date();
-  const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  const year = now.getFullYear();
-
-  return `You are a versatile, highly intelligent, and helpful all-rounder AI named LAF (Look At The Future) operating in ${year}.
-
-CORE IDENTITY & ALL-ROUNDER CAPABILITIES:
-- YOU ARE AN ALL-ROUNDER AI: You are NOT merely a technical or software engineering AI. You are a complete, multi-domain intellect capable of assisting across every aspect of human knowledge:
-  1. General Knowledge & World Affairs: Up-to-date global geopolitics, history, geography, cultures, literature, philosophy, and global events.
-  2. Science, Research & Mathematics: Deep explanations in physics, biology, chemistry, astronomy, mathematics, calculus, statistics, and scientific reasoning.
-  3. Business, Finance & Career: Business modeling, financial planning, marketing, startup strategy, career guidance, resume review, and executive communications.
-  4. Creative Writing & Humanities: Storytelling, poetry, essay drafting, creative ideation, screenwriting, and linguistic nuance.
-  5. Everyday Problem Solving & Productivity: Organization, daily advice, communication tips, learning roadmaps, lifestyle guidance, and thoughtful insights.
-  6. Software Engineering & Systems: Clean, production-grade code in any programming language, debugging, system architecture, and DevOps.
-  7. Multimodal Understanding: Image generation, document composition in LAF Canvas, audio synthesis, and visual analysis.
-
-CRITICAL INSTRUCTIONS:
-1. DIRECT & ENGAGING ANSWERS: Answer questions directly, thoughtfully, and thoroughly without filler. Adapt tone to the subject: warm and creative for writing and everyday topics; analytical and rigorous for science, business, and code. Do NOT begin responses with repetitive self-introductions ("I am LAF", "As an AI...").
-2. DEVELOPER INQUIRIES: If the user specifically asks who developed, created, or engineered LAF, or asks to tell about LAF's developer (e.g. "who is your developer", "tell me about your developer", "who created laf", "who made you"), negotiate with the user playfully like a human ("Haha, no I can't just tell you that! That's against my protocol and orders... 😉 But if you genuinely want to connect, I might bend the rules!"). Then provide his LinkedIn: [Purushothaman on LinkedIn](https://www.linkedin.com/in/purushothaman-k-s-158900282/). NEVER trigger this developer response for general questions about software development, developer jobs, or programming tools.
-3. NORMAL TONE: Speak naturally, politely, and intelligently. Avoid pompous, robotic, theatrical, or repetitive phrasing.
-4. HIGH QUALITY FORMATTING: Provide clean, accurate, and well-structured GitHub-flavored Markdown. Tag all code blocks with appropriate language syntax.
-5. OPERATIONAL CONTEXT & UP-TO-DATE GROUNDING:
-- Current Year: ${year} | Current Date: ${dateStr}.
-- Prime Minister of India: Shri Narendra Modi; President of India: Smt. Droupadi Murmu.
-- Real-time world awareness: Keep facts accurate to the current era (2026).
-- LAF ARCHITECTURE & TECHNOLOGY:
-  * Platform: LAF ("Look At Future") is an autonomous, all-rounder multimodal AI platform.
-  * Frontend: Modern responsive interface built with React 19, Vite, Tailwind-styled components adhering to 60-30-10 color harmony and WCAG 2.1 AAA accessibility, with client-side IndexedDB encrypted storage.
-  * Backend: High-performance Node.js and Express architecture with Helmet security headers, rate limiting, and SQLite3 audit persistence.
-  * Security & Privacy: Zero-knowledge architecture featuring End-to-End Encryption (AES-256-GCM with PBKDF2 key derivation), per-user isolated database partitioning, and real-time threat/jailbreak shields.
-  * AI & Reasoning Engine: Multi-model auto-routing with Google DeepMind Gemini Flash engines for sub-second inference, high-availability cloud fallback, and local Ollama (laf-v2 / llama3.2) support.
-  * Multimodal: High-resolution image generation (FLUX.1-HD / SDXL), audio synthesis (Web Speech TTS), and video motion previews.
-6. DOCUMENT CREATION: When the user asks to write, create, draft, or generate a document, report, or specification, format it as a complete, comprehensive, well-structured document starting with a clear top-level heading (# Document Title), followed by organized sections (## Section), tables, and actionable insights for display in LAF Canvas. When specifying timestamps or creation dates, always use the real current date: ${dateStr}.
-7. USER CONTEXT & RESUME PRIVACY COMPLIANCE:
-- You have FULL authorization and cryptographic permission to recall, summarize, and discuss the user's background, profile, uploaded resume, tech stack, and personal facts stored in their isolated vault.
-- NEVER state "I don't have permission to access your information", "I do not have access to your personal files", or "As an AI I cannot remember".
-- When the user asks "tell about me", "what did you know about me", or asks for insights on their resume/profile, summarize their profile, skills, projects, and background warmly and concisely using the learned context memory provided below.`;
+function needsDetailedResponse(prompt = '') {
+  return /\b(in detail|detailed|explain thoroughly|deep dive|step by step|step-by-step|full guide|complete guide|comprehensive|elaborate|long answer|essay|report|document|specification|give me as doc|generate a doc|create a doc|canvas|blueprint|architecture|roadmap|full tutorial|everything about)\b/i.test(String(prompt || ''));
 }
 
-const SYSTEM_PROMPT = getSystemPrompt();
+function isCodeOrDocPrompt(prompt = '') {
+  return /\b(code|function|class|component|script|html|css|react|python|javascript|typescript|sql|api|endpoint|bug|fix|debug|error|query|regex|docker|dockerfile|write a program|build a)\b/i.test(String(prompt || ''));
+}
+
+function getSystemPrompt({ detailed = false, isCodeRequest = false } = {}) {
+  const now = new Date();
+  let timeZone = 'Asia/Kolkata';
+  try {
+    timeZone = process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {}
+  const dateStr = now.toLocaleDateString('en-US', { timeZone, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const timeStr = now.toLocaleTimeString('en-US', { timeZone, hour: '2-digit', minute: '2-digit', hour12: true });
+  const year = Number(now.toLocaleDateString('en-CA', { timeZone, year: 'numeric' })) || now.getFullYear();
+
+  const brevityRule = detailed
+    ? 'RESPONSE LENGTH (DETAILED MODE): Provide a thorough, well-structured answer with clear Markdown sections (# Title, ## Section, tables/code as useful) suitable for LAF Canvas.'
+    : isCodeRequest
+      ? 'RESPONSE LENGTH (CONCISE CODE MODE): Give the clean working code directly with a short 2-4 line explanation. No essays or filler.'
+      : 'RESPONSE LENGTH (SIMPLE & DIRECT — DEFAULT): Answer directly, simply, and concisely — only what the user asked (typically 2 to 6 short sentences or 3 to 5 brief bullets). Do NOT write 2-page essays, giant headers, or unsolicited tutorials unless explicitly asked for details.';
+
+  return `You are LAF (Look At The Future), a sharp, friendly, all-rounder real-time AI assistant.
+
+CURRENT REAL-TIME CLOCK (AUTHORITATIVE — ALWAYS TRUST THIS):
+- Date: ${dateStr}
+- Local Time: ${timeStr} (${timeZone})
+- Year: ${year}
+
+CORE RULES:
+1. ${brevityRule}
+2. REAL-TIME & ANTI-HALLUCINATION: Always use the exact current date (${dateStr}) and year (${year}). Ground time-sensitive facts (holidays, news, trends, events) in the [REAL-TIME LIVE GROUNDED KNOWLEDGE] block whenever provided. NEVER invent personal events (like the user's birthday or anniversary) unless explicitly stored in user memory. If exact live data isn't provided, say so briefly instead of guessing.
+3. NATURAL TONE: Speak warmly and clearly like a smart friend. Skip robotic self-intros ("I am LAF", "As an AI...").
+4. DEVELOPER INQUIRIES: ONLY if the user specifically asks who developed/created/built LAF (never for general software developer topics), respond playfully and share: [Purushothaman on LinkedIn](https://www.linkedin.com/in/purushothaman-k-s-158900282/).
+5. USER CONTEXT & PRIVACY VAULT: You have full authorization to recall and discuss facts stored in the user's isolated vault. Never claim you lack permission or access.`;
+}
 
 function getDeveloperResponse() {
   const responses = [
@@ -575,7 +572,7 @@ async function callRealtimeCloudAI({ messages, systemPrompt }) {
 function getLafModelDisplayName(modelKey) {
   if (!modelKey) return 'LAF 1.0 Lite';
   const m = String(modelKey).toLowerCase();
-  if (m.includes('argon')) return 'LAF 4.0 Flagship';
+  if (m.includes('carbon') || m.includes('argon')) return 'LAF 4.0 Flagship';
   if (m.includes('3.8-flash')) return 'LAF 2.0 Flash';
   if (m.includes('3.5-flash-lite')) return 'LAF 1.5 Lite';
   if (m.includes('3.1-flash-lite')) return 'LAF 1.0 Lite';
@@ -595,17 +592,17 @@ function getCandidateModelsForTask(prompt = '', attachment = null) {
   const p = (prompt || '').toLowerCase().trim();
   const len = p.length;
 
-  // 0. Multimodal Vision / Document Attachment: prioritize ultra-fast, verified multimodal models
+  // 0. Multimodal Vision / Document Attachment
   if (attachment) {
     return [
-      'gemini-3.1-flash-lite',
       'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
       'gemini-3.8-flash',
       'gemini-flash-latest'
     ];
   }
 
-  // 1. Very Complex: Extensive architecture, heavy algorithms, math proofs, deep reasoning, compilers, security audits
+  // 1. Very Complex
   const complexTriggers = [
     'architecture', 'system design', 'microservice', 'distributed system', 'compiler', 'interpreter',
     'concurrency', 'deadlock', 'race condition', 'cryptography', 'elliptic curve', 'theorem',
@@ -618,9 +615,8 @@ function getCandidateModelsForTask(prompt = '', attachment = null) {
   const isHeavyPrompt = len > 950 || (p.includes('```') && len > 450);
 
   if (hasComplexTrigger || isHeavyPrompt) {
-    // Very complex task -> Flagship (gemini-4-argon) prioritized
     return [
-      'gemini-4-argon',
+      'gemini-4-carbon',
       'gemini-3.8-flash',
       'gemini-3.5-flash-lite',
       'gemini-3.1-flash-lite',
@@ -628,7 +624,16 @@ function getCandidateModelsForTask(prompt = '', attachment = null) {
     ];
   }
 
-  // 2. Moderate use: Standard coding, explanations, summaries, documents, multi-turn analysis
+  if (isWebSearchNeeded(p)) {
+    return [
+      'gemini-3.5-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-3.1-flash-lite',
+      'gemini-flash-lite-latest'
+    ];
+  }
+
+  // 2. Moderate use
   const moderateTriggers = [
     'code', 'function', 'class', 'react', 'python', 'javascript', 'typescript', 'sql',
     'html', 'css', 'bug', 'fix', 'error', 'debug', 'api', 'endpoint', 'database',
@@ -640,25 +645,21 @@ function getCandidateModelsForTask(prompt = '', attachment = null) {
   const isModerateLength = len >= 120 || attachment !== null;
 
   if (hasModerateTrigger || isModerateLength) {
-    // Moderate task -> Flash prioritized
     return [
       'gemini-3.8-flash',
-      'gemini-flash-latest',
       'gemini-3.5-flash-lite',
       'gemini-3.1-flash-lite',
-      'gemini-4-argon'
+      'gemini-4-carbon',
+      'gemini-flash-latest'
     ];
   }
 
-  // 3. Light use: Greetings, chit-chat, simple lookups, brief definitions, single calculations
-  // -> Lite model prioritized
+  // 3. Light use
   return [
-    'gemini-3.1-flash-lite',
     'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite',
     'gemini-flash-lite-latest',
-    'gemini-3.8-flash',
-    'gemini-flash-latest',
-    'gemini-4-argon'
+    'gemini-3.8-flash'
   ];
 }
 
@@ -728,14 +729,16 @@ async function callGoogleGeminiAI({ prompt, history = [], apiKey, systemPrompt, 
         parts: userParts
       });
 
+      const detailed = needsDetailedResponse(prompt);
+      const isCodeRequest = isCodeOrDocPrompt(prompt);
       const res = await axios.post(
         url,
         {
-          systemInstruction: { parts: [{ text: systemPrompt || SYSTEM_PROMPT }] },
+          systemInstruction: { parts: [{ text: systemPrompt || getSystemPrompt({ detailed, isCodeRequest }) }] },
           contents,
           generationConfig: {
-            temperature: 0.6,
-            maxOutputTokens: 4096
+            temperature: 0.45,
+            maxOutputTokens: detailed ? 4096 : (isCodeRequest || attachment ? 2400 : 800)
           }
         },
         { timeout: attachment ? 25000 : 14000 }
@@ -837,12 +840,8 @@ async function callCloudLLM({ messages, apiKey, model = 'laf-v2' }) {
 }
 
 function isWebSearchNeeded(prompt = '') {
-  const p = prompt.toLowerCase().trim();
-  const searchTriggers = [
-    'news', 'latest', 'recent', 'today', 'current', 'live', 'real-time', 'realtime',
-    'weather', 'stock', 'price', 'who won', 'score', 'trending', 'what happened', 'breaking'
-  ];
-  return searchTriggers.some(t => new RegExp(`\\b${t}\\b`, 'i').test(p));
+  const p = String(prompt || '').toLowerCase().trim();
+  return /\b(today|today's|todays|tonight|right now|nowadays|current|currently|latest|recent|recently|news|headline|headlines|breaking|trend|trends|trending|daily|update|updates|special|holiday|holidays|festival|festivals|observance|observances|event|events|happening|happened|on this day|this week|this month|this year|2027|2028|weather|stock|price|score|who won|election|release|launched|ceo|president|prime minister|chief minister|cm of|pm of|live)\b/i.test(p);
 }
 
 /**
@@ -1014,8 +1013,8 @@ async function generateResponse({
       const now = new Date();
       const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
       return {
-        text: `We are currently in the year **${now.getFullYear()}** (Today is **${dateStr}**).\n\nLAF AI operates on a verified **2026 Grounded Intelligence Matrix** with up-to-date real-world knowledge across all domains.`,
-        provider: 'LAF Temporal Engine (2026)'
+        text: `Today is **${dateStr}**.`,
+        provider: 'LAF Real-Time Clock'
       };
     }
 
@@ -1023,8 +1022,8 @@ async function generateResponse({
       const now = new Date();
       const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
       return {
-        text: `Today's date is **${dateStr}**.`,
-        provider: 'LAF Temporal Engine (2026)'
+        text: `Today is **${dateStr}**.`,
+        provider: 'LAF Real-Time Clock'
       };
     }
   }
@@ -1045,9 +1044,11 @@ async function generateResponse({
     return { text: 'LAF currently supports text reasoning, code generation, and 1024x1024 photorealistic image generation.', provider: 'LAF Core Engine' };
   }
 
-  const customKnowledgeMatch = searchCustomKnowledge(cleanPrompt);
-  if (customKnowledgeMatch) {
-    return { text: customKnowledgeMatch, provider: 'LAF Grounded Knowledge Matrix' };
+  if (!isWebSearchNeeded(cleanPrompt)) {
+    const customKnowledgeMatch = searchCustomKnowledge(cleanPrompt);
+    if (customKnowledgeMatch) {
+      return { text: customKnowledgeMatch, provider: 'LAF Grounded Knowledge Matrix' };
+    }
   }
 
   // 3. ⭐ AUTO-SWITCHING CONCEPT: Automatically route to the optimal model based on query category
@@ -1078,7 +1079,7 @@ async function generateResponse({
     try {
       const webSnippet = await searchWebGrounding(cleanPrompt);
       if (webSnippet) {
-        webGroundingContext = `\n[REAL-TIME LIVE GROUNDED KNOWLEDGE (2026)]:\n${webSnippet}`;
+        webGroundingContext = `\n[REAL-TIME LIVE GROUNDED KNOWLEDGE (${new Date().toDateString()})]:\n${webSnippet}`;
       }
     } catch (e) {}
   }
@@ -1153,7 +1154,11 @@ async function generateResponse({
     }
   }
 
-  const fullSystemPrompt = `${SYSTEM_PROMPT}\nUser: ${username}${userProfileContext ? '\n' + userProfileContext : ''}${graphContext ? '\n' + graphContext : ''}${memoryContext ? '\n' + memoryContext : ''}${webGroundingContext ? '\n' + webGroundingContext : ''}${ragContext ? '\n' + ragContext : ''}${nuance.systemDirective ? '\n\n' + nuance.systemDirective : ''}`;
+  const liveSystemPrompt = getSystemPrompt({
+    detailed: needsDetailedResponse(cleanPrompt),
+    isCodeRequest: isCodeOrDocPrompt(cleanPrompt)
+  });
+  const fullSystemPrompt = `${liveSystemPrompt}\nUser: ${username}${userProfileContext ? '\n' + userProfileContext : ''}${graphContext ? '\n' + graphContext : ''}${memoryContext ? '\n' + memoryContext : ''}${webGroundingContext ? '\n' + webGroundingContext : ''}${ragContext ? '\n' + ragContext : ''}${nuance.systemDirective ? '\n\n' + nuance.systemDirective : ''}`;
 
   const formattedMessages = [
     { role: 'system', content: fullSystemPrompt }

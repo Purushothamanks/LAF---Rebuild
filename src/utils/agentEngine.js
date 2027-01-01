@@ -161,7 +161,7 @@ export async function executeAgentTask({
     status: 'IN_PROGRESS'
   });
 
-  const agentSystemInstruction = `You are LAF Autonomous Agent, an elite software architect and engineering engine operating in 2026.
+  const agentSystemInstruction = `You are LAF Autonomous Agent, an elite software architect and engineering engine operating in ${new Date().getFullYear()}.
 CRITICAL AGENT RULES:
 1. PRODUCE COMPLETE PRODUCTION-READY CODE: Provide full, working, standalone code with zero ellipses, placeholders, or "insert code here".
 2. ACCESSIBLE & RESPONSIVE: When writing HTML/CSS/JS, ensure clean visual styling, mobile responsiveness, and defensive error handling.

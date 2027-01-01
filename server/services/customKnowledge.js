@@ -12,7 +12,7 @@ const KNOWLEDGE_REPOSITORY = [
     response: () => {
       const now = new Date();
       const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-      return `We are currently in the year **${now.getFullYear()}** (Today's date: **${dateStr}**).\n\nLAF (Look At The Future) operates on a verified **${now.getFullYear()} Grounded Intelligence Matrix** containing up-to-date global heads of state, real GDP metrics, current geopolitics, and comprehensive multi-domain knowledge across all subjects.`;
+      return `Today is **${dateStr}**.`;
     }
   },
   // LAF Platform & Technology Overview

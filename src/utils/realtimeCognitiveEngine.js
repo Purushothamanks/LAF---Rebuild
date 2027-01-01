@@ -42,10 +42,10 @@ export async function callBrowserGemini({
   if (!apiKey) return null;
 
   const pools = {
-    lite: ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'],
-    flash: ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'],
-    deep: ['gemini-4-argon', 'gemini-3.8-flash', 'gemini-flash-latest'],
-    vision: ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']
+    lite: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'],
+    flash: ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'],
+    deep: ['gemini-4-carbon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'],
+    vision: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash']
   };
   const models = pools[tier] || pools.lite;
 

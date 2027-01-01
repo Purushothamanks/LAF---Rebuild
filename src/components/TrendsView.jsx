@@ -1,83 +1,52 @@
 import React, { useState, useEffect } from 'react';
-import { Globe, RefreshCw, ExternalLink, Zap, Flame, ShieldAlert } from 'lucide-react';
+import { RefreshCw, ExternalLink } from 'lucide-react';
 import { apiUrl } from '../api';
+import { fetchLiveTrendsFeed, getTemporalContext } from '../utils/liveGrounding';
+
+const CATEGORIES = ['ALL', 'TODAY & HISTORY', 'WORLD NEWS', 'AI & TECH', 'SCIENCE'];
 
 export default function TrendsView() {
   const [trends, setTrends] = useState([]);
   const [loading, setLoading] = useState(false);
   const [filterCategory, setFilterCategory] = useState('ALL');
   const [lastUpdated, setLastUpdated] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const temporal = getTemporalContext();
 
   const fetchTrends = async (force = false) => {
     setLoading(true);
+    setErrorMsg('');
+
     try {
+      // 1. Try attached backend API first if running
       const res = await fetch(apiUrl(`/api/trends${force ? '?refresh=true' : ''}`));
       const ct = res.headers.get('content-type') || '';
       if (res.ok && ct.includes('application/json')) {
         const data = await res.json();
-        if (data.success && data.trends) {
+        if (data.success && Array.isArray(data.trends) && data.trends.length > 0) {
           setTrends(data.trends);
-          setLastUpdated(new Date(data.lastUpdated).toLocaleTimeString());
+          setLastUpdated(new Date(data.lastUpdated || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+          setLoading(false);
           return;
         }
       }
-    } catch (e) {
-      console.warn('Backend trends route note, using cached trends feed:', e.message);
-    }
+    } catch {}
 
-    // Dynamic verified trends feed for standalone / client-side operation
-    setTrends([
-      {
-        id: 'trend_1',
-        title: 'Autonomous Multimodal AI Architecture Benchmark 2026',
-        category: 'AI',
-        description: 'Next-generation reasoning models achieve sub-second multimodal code synthesis, hardware profiling, and multi-turn planning.',
-        timestamp: new Date().toISOString(),
-        sourcesCount: 34
-      },
-      {
-        id: 'trend_2',
-        title: 'Commercial Fault-Tolerant Logical Qubits in Cryptography',
-        category: 'TECH',
-        description: 'Researchers demonstrate practical 1000+ error-corrected logical qubits running post-quantum lattice cryptography verification.',
-        timestamp: new Date(Date.now() - 3600000).toISOString(),
-        sourcesCount: 19
-      },
-      {
-        id: 'trend_3',
-        title: 'Decentralized Clean Energy Smart Grids Exceed Global Benchmarks',
-        category: 'SCIENCE',
-        description: 'Next-generation solid-state storage and decentralized solar architectures stabilize international smart grid infrastructure.',
-        timestamp: new Date(Date.now() - 7200000).toISOString(),
-        sourcesCount: 14
-      },
-      {
-        id: 'trend_4',
-        title: 'Global Semiconductor Foundries Transition to High-NA EUV Nodes',
-        category: 'TECH',
-        description: 'Commercial 1.4nm manufacturing yields hit record parity, driving next-gen tensor core accelerator efficiency up by 40%.',
-        timestamp: new Date(Date.now() - 10800000).toISOString(),
-        sourcesCount: 22
-      },
-      {
-        id: 'trend_5',
-        title: 'Zero-Knowledge Cryptographic Proofs Adopted in Enterprise Security',
-        category: 'SECURITY',
-        description: 'zk-SNARK protocols replace traditional credential exchanges across cloud banking and health record systems.',
-        timestamp: new Date(Date.now() - 14400000).toISOString(),
-        sourcesCount: 11
-      },
-      {
-        id: 'trend_6',
-        title: 'Real-Time Neural Edge Translation Closes Cross-Language Gaps',
-        category: 'AI',
-        description: 'Zero-latency on-device speech-to-speech translation deployed across 80+ spoken languages and regional dialects.',
-        timestamp: new Date(Date.now() - 18000000).toISOString(),
-        sourcesCount: 27
+    // 2. Live browser-direct real-time feeds (Google News, Hacker News, Wikimedia Holidays & News)
+    try {
+      const live = await fetchLiveTrendsFeed();
+      if (live.items && live.items.length > 0) {
+        setTrends(live.items);
+        setLastUpdated(new Date(live.lastUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      } else {
+        setErrorMsg('Live feeds are temporarily unreachable. Tap Refresh to try again.');
       }
-    ]);
-    setLastUpdated(new Date().toLocaleTimeString());
-    setLoading(false);
+    } catch {
+      setErrorMsg('Could not load live trends right now. Please check your connection.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -86,19 +55,19 @@ export default function TrendsView() {
 
   const filtered = filterCategory === 'ALL'
     ? trends
-    : trends.filter(t => t.category.toUpperCase().includes(filterCategory));
+    : trends.filter((t) => (t.category || '').toUpperCase().includes(filterCategory));
 
   return (
     <div style={{ flex: 1, padding: '24px', overflowY: 'auto' }}>
-      
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
         <div>
-          <h1 className="text-glow" style={{ fontSize: '1.8rem', fontWeight: '800', marginBottom: '6px' }}>
-            Live World Trends & Global Intelligence
+          <h1 className="text-glow" style={{ fontSize: '1.65rem', fontWeight: '800', marginBottom: '4px' }}>
+            Live Daily Trends & News
           </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-            Automatically updated real-time information and breaking trends from across the globe.
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+            {temporal.dateStr} • {temporal.regionLabel} & Global
+            {lastUpdated ? ` • Updated ${lastUpdated}` : ''}
           </p>
         </div>
 
@@ -109,23 +78,23 @@ export default function TrendsView() {
           style={{ padding: '10px 16px', fontSize: '0.85rem' }}
         >
           <RefreshCw style={{ width: '16px', animation: loading ? 'spin 1s linear infinite' : 'none' }} />
-          {loading ? 'Updating Feed...' : 'Auto-Update Now'}
+          {loading ? 'Refreshing...' : 'Refresh Live'}
         </button>
       </div>
 
       {/* Category Filter Chips */}
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-        {['ALL', 'AI & TECHNOLOGY', 'GLOBAL BUSINESS', 'FUTURE SCIENCE'].map(cat => (
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '20px' }}>
+        {CATEGORIES.map((cat) => (
           <button
             key={cat}
             onClick={() => setFilterCategory(cat)}
             style={{
               padding: '6px 14px',
               borderRadius: '20px',
-              border: filterCategory === cat ? '1px solid var(--primary-cyan)' : '1px solid var(--border-color)',
-              background: filterCategory === cat ? 'rgba(0, 240, 255, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-              color: filterCategory === cat ? 'var(--primary-cyan)' : 'var(--text-muted)',
-              fontSize: '0.78rem',
+              border: filterCategory === cat ? '1px solid #3b82f6' : '1px solid var(--border-color)',
+              background: filterCategory === cat ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255, 255, 255, 0.03)',
+              color: filterCategory === cat ? '#60a5fa' : 'var(--text-muted)',
+              fontSize: '0.76rem',
               fontWeight: '700',
               cursor: 'pointer'
             }}
@@ -135,41 +104,47 @@ export default function TrendsView() {
         ))}
       </div>
 
+      {errorMsg && (
+        <div className="glass-panel" style={{ padding: '16px', marginBottom: '16px', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+          {errorMsg}
+        </div>
+      )}
+
       {/* Trend Cards Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '18px' }}>
-        {filtered.map(item => (
-          <div key={item.id} className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '16px' }}>
+        {filtered.map((item) => (
+          <div key={item.id} className="glass-panel" style={{ padding: '18px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', gap: '8px' }}>
                 <span style={{
-                  fontSize: '0.7rem',
+                  fontSize: '0.68rem',
                   fontWeight: '700',
                   padding: '3px 8px',
                   borderRadius: '12px',
-                  background: 'rgba(0, 240, 255, 0.15)',
-                  color: 'var(--primary-cyan)',
-                  border: '1px solid rgba(0, 240, 255, 0.3)'
+                  background: 'rgba(59, 130, 246, 0.16)',
+                  color: '#60a5fa',
+                  border: '1px solid rgba(59, 130, 246, 0.35)'
                 }}>
-                  {item.category}
+                  {item.category || 'LIVE'}
                 </span>
 
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-                  {item.updatedAt}
+                  {item.updatedAt || ''}
                 </span>
               </div>
 
-              <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: '#fff', marginBottom: '8px', lineHeight: '1.35' }}>
+              <h3 style={{ fontSize: '1rem', fontWeight: '700', color: 'var(--text-primary, #f8fafc)', marginBottom: '8px', lineHeight: '1.35' }}>
                 {item.title}
               </h3>
 
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5', marginBottom: '14px' }}>
+              <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: '1.5', marginBottom: '12px' }}>
                 {item.description}
               </p>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '10px' }}>
               <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-                Source: {item.source}
+                {item.source || 'Live Feed'}
               </span>
 
               {item.url && (
@@ -177,9 +152,9 @@ export default function TrendsView() {
                   href={item.url}
                   target="_blank"
                   rel="noreferrer"
-                  style={{ color: 'var(--primary-cyan)', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem', textDecoration: 'none', fontWeight: '600' }}
+                  style={{ color: '#60a5fa', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem', textDecoration: 'none', fontWeight: '600' }}
                 >
-                  Source <ExternalLink style={{ width: '13px' }} />
+                  Read <ExternalLink style={{ width: '13px' }} />
                 </a>
               )}
             </div>
@@ -187,6 +162,11 @@ export default function TrendsView() {
         ))}
       </div>
 
+      {!loading && filtered.length === 0 && !errorMsg && (
+        <div className="glass-panel" style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+          No live items in this category yet. Try &quot;ALL&quot; or tap Refresh Live.
+        </div>
+      )}
     </div>
   );
 }

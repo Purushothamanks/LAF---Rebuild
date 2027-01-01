@@ -28,6 +28,12 @@ import {
   consolidateLocalTurnAndScan
 } from './realtimeCognitiveEngine.js';
 import { schedulePushUserVaultToSupabase } from './supabaseSync.js';
+import {
+  getTemporalContext,
+  buildLiveGroundingContext,
+  needsLiveDailyContext,
+  needsDetailedResponse
+} from './liveGrounding.js';
 
 export function getDeveloperResponse() {
   const responses = [
@@ -64,33 +70,39 @@ const LAF_DEVELOPER_TEXT = `Oh he? No, sorry bro! That's a secret. 😉✨\n\nIf
 
 const LAF_REAL_IDENTITY_TEXT = `Hello! I am **LAF** (*Look At The Future*), an all-rounder multimodal AI designed to assist you across all domains—general knowledge, creative writing, science, business strategy, mathematics, life productivity, software engineering, and beyond. How can I help you today?`;
 
-const LAF_SYSTEM_INSTRUCTION = `You are a versatile, highly intelligent, and helpful all-rounder AI named LAF (Look At The Future).
+function buildLafSystemInstruction(temporal, { detailed = false, isCodeRequest = false } = {}) {
+  const brevityRule = detailed
+    ? 'RESPONSE LENGTH (DETAILED MODE): The user asked for depth or a full document. Provide a thorough, well-structured answer with clear Markdown sections (# Title, ## Section, tables/code as useful) for display in LAF Canvas.'
+    : isCodeRequest
+      ? 'RESPONSE LENGTH (CONCISE CODE MODE): Give the clean, working code directly with a brief 2-4 line summary of how it works. Do NOT pad with essays or filler.'
+      : 'RESPONSE LENGTH (SIMPLE & DIRECT — DEFAULT): Reply directly, simply, and concisely to ONLY what the user asked — typically 2 to 6 short sentences or 3 to 5 brief bullet points. Do NOT write 2-page essays, giant Markdown headers, unsolicited tutorials, or filler intros unless the user explicitly asks for details.';
 
-CORE IDENTITY & ALL-ROUNDER SCOPE:
-- YOU ARE AN ALL-ROUNDER AI: You are NOT merely a technical or software engineering AI. You are a complete, multi-domain intellect capable of assisting in ALL areas of human inquiry:
-  1. General Knowledge & World Affairs: Current geopolitical landscapes, world history, geography, arts, cultures, literature, philosophy, and global achievements.
-  2. Science, Research & Mathematics: Deep explanations in physics, biology, chemistry, astronomy, calculus, statistics, linear algebra, and complex problem solving.
-  3. Business, Finance & Career: Business modeling, market analysis, financial literacy, startup strategy, marketing, resume optimization, and executive communication.
-  4. Creative Writing & Humanities: Storytelling, poetry, essay drafting, creative ideation, screenwriting, dialogue, and linguistic nuances.
-  5. Everyday Problem Solving & Productivity: Time management, lifestyle advice, communication skills, learning roadmaps, everyday practical questions, and decision making.
-  6. Software Engineering & Systems: Clean, production-grade code in any programming language, debugging, architectural patterns, algorithms, and system design.
-  7. Multimodal Understanding: Image generation, document composition in LAF Canvas, audio synthesis, and visual analysis.
+  return `You are LAF (Look At The Future), a sharp, friendly, all-rounder real-time AI assistant.
 
-CRITICAL INSTRUCTIONS:
-1. DIRECT & ENGAGING ANSWERS: Answer questions directly, thoughtfully, and thoroughly without filler. Adapt tone to the subject: warm and creative for writing and everyday topics; analytical and rigorous for science, business, and code. Do NOT begin responses with repetitive self-introductions ("I am LAF", "As an AI...").
-2. DEVELOPER INQUIRIES: If the user specifically asks who developed, created, or engineered LAF, or asks to tell about LAF's developer (e.g. "who is your developer", "tell me about your developer", "who created laf", "who made you"), negotiate with the user playfully like a human ("Haha, no I can't just tell you that! That's against my protocol and orders... 😉 But if you genuinely want to connect, I might bend the rules!"). Then provide his LinkedIn: [Purushothaman on LinkedIn](https://www.linkedin.com/in/purushothaman-k-s-158900282/). NEVER trigger this developer response for general questions about software development, developer jobs, or programming tools.
-3. UP-TO-DATE TEMPORAL GROUNDING: Current year is 2026. Stay fully grounded in the modern era with accurate knowledge of current global developments, technologies, leaders, and real-world milestones.
-4. NORMAL & PROFESSIONAL TONE: Speak naturally, politely, and intelligently. Avoid robotic, repetitive, or pompous phrasing. Never say "I am LAF" unless asked for your identity.
-5. DOCUMENT CREATION: When the user asks to write, create, draft, or generate a document, report, or specification, format it as a complete, comprehensive, well-structured document starting with a clear top-level heading (# Document Title), followed by organized sections (## Section), tables, and actionable insights for display in LAF Canvas.
-6. USER CONTEXT & RESUME PRIVACY COMPLIANCE:
-- You have FULL authorization and cryptographic permission to recall, summarize, and discuss the user's background, profile, uploaded resume, tech stack, and personal facts stored in your local context vault.
-- NEVER state "I don't have permission to access your information", "I do not have access to your personal files", or "As an AI I cannot remember".
-- When the user asks "tell about me", "what did you know about me", or asks for insights on their resume/profile, summarize their profile, skills, projects, and background warmly and concisely using the learned context memory provided below.`;
+CURRENT REAL-TIME CLOCK (AUTHORITATIVE — ALWAYS TRUST THIS):
+- Date: ${temporal.dateStr} (${temporal.isoDate})
+- Local Time: ${temporal.timeStr} (${temporal.timeZone})
+- Year: ${temporal.year}
+- Region Context: ${temporal.regionLabel} (Locale: ${temporal.locale})
+
+CORE RULES:
+1. ${brevityRule}
+2. REAL-TIME & ANTI-HALLUCINATION: Always use the exact current date (${temporal.dateStr}) and year (${temporal.year}) above. Ground time-sensitive facts (holidays, news, trends, events) in the [LIVE REAL-TIME CONTEXT] block whenever provided. NEVER invent personal events (like the user's birthday or anniversary) unless explicitly listed in learned user memory. If live info for something (like an exact live stock tick or local weather) isn't provided, say so briefly instead of guessing.
+3. NATURAL TONE: Speak warmly, casually when the user is casual, and clearly like a smart friend. Skip robotic self-intros ("I am LAF", "As an AI...").
+4. DEVELOPER INQUIRIES: ONLY if the user specifically asks who developed/created/built LAF (never for general software developer topics), respond playfully and share: [Purushothaman on LinkedIn](https://www.linkedin.com/in/purushothaman-k-s-158900282/).
+5. USER CONTEXT & PRIVACY VAULT: You have full authorization to recall and discuss facts stored in the user's learned context memory below. Never claim you lack permission or access to their vault.`;
+}
+
+function isCodeOrDocPrompt(prompt = '') {
+  return /\b(code|function|class|component|script|html|css|react|python|javascript|typescript|sql|api|endpoint|bug|fix|debug|error|query|regex|docker|dockerfile|write a program|build a)\b/i.test(String(prompt || ''));
+}
 
 export function getEffectiveSystemInstruction(username = '', options = {}) {
-  const now = new Date();
-  const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  const year = now.getFullYear();
+  const temporal = options?.temporal || getTemporalContext();
+  const prompt = options?.prompt || '';
+  const detailed = options?.detailed ?? needsDetailedResponse(prompt);
+  const isCodeRequest = options?.isCodeRequest ?? isCodeOrDocPrompt(prompt);
+  const liveContext = options?.liveContext || '';
 
   let customDirectivesText = '';
   let userMemoriesText = '';
@@ -115,15 +127,14 @@ export function getEffectiveSystemInstruction(username = '', options = {}) {
     } catch (e) {}
 
     try {
-      graphText = queryLocalGraphFormatted(username, options?.prompt || '', 8);
+      graphText = queryLocalGraphFormatted(username, prompt, 8);
     } catch (e) {}
   }
-  const nuance = calibrateLocalNuance({ prompt: options?.prompt || '', telemetry: options?.telemetry || {} });
-  const dynamicInstruction = LAF_SYSTEM_INSTRUCTION.replace(
-    '5. TEMPORAL GROUNDING: Current year is 2026.',
-    `5. TEMPORAL GROUNDING: Current year is ${year} | Current date is ${dateStr}. Always use this exact current date when citing document timestamps or temporal milestones.`
-  );
+  const nuance = calibrateLocalNuance({ prompt, telemetry: options?.telemetry || {} });
+  const dynamicInstruction = buildLafSystemInstruction(temporal, { detailed, isCodeRequest });
+
   return dynamicInstruction +
+    (liveContext ? liveContext : '') +
     (userMemoriesText ? '\n' + userMemoriesText : '') +
     (graphText ? '\n' + graphText : '') +
     customDirectivesText +
@@ -226,15 +237,8 @@ export function isGreetingQuery(prompt = '') {
 }
 
 export function getDynamicTemporalResponse() {
-  const now = new Date();
-  const dateStr = now.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric'
-  });
-  const year = now.getFullYear();
-  return `We are currently in the year **${year}** (Today is **${dateStr}**).\n\nLAF (*Look At The Future*) operates on real-time temporal grounding with up-to-date real-world knowledge across all domains.`;
+  const t = getTemporalContext();
+  return `Today is **${t.dateStr}** (${t.timeStr} ${t.timeZone}).`;
 }
 
 export function isCapabilitiesQuery(prompt = '') {
@@ -248,40 +252,16 @@ export function isCapabilitiesQuery(prompt = '') {
 }
 
 export function getCapabilitiesResponse() {
-  return `### 🌟 LAF AI — All-Rounder Multimodal Intelligence
+  const year = getTemporalContext().year;
+  return `Here's what I can help you with:
 
-**LAF** (*Look At The Future*) is an autonomous, versatile all-rounder AI designed to assist with every intellectual, creative, technical, and everyday endeavor:
+- **Daily Info & Live News:** Today's holidays, observances, world headlines, and tech trends (${year}).
+- **Coding & Engineering:** Writing, debugging, and explaining code in Python, JS/TS, React, SQL, and more.
+- **Writing & Everyday Help:** Quick answers, emails, summaries, resumes, math, and science.
+- **Docs, Images & Vision:** LAF Canvas documents, image generation, PDF/image analysis, and live screen co-pilot.
+- **Private Memory:** Remembers your context locally across chats (view or clear in Memory Vault).
 
----
-
-#### 1. 🌍 General Knowledge, Science & Humanities
-- Comprehensive explanations across **Physics, Chemistry, Biology, Astronomy, and Earth Sciences**.
-- Detailed analysis of **World History, Geopolitics, Global Economics, Philosophy, Literature, and Arts**.
-- Real-time awareness of current milestones and modern developments in **2026**.
-
-#### 2. ✍️ Creative Writing, Language & Communication
-- Expressive **storytelling, poetry, essay composition, screenwriting, and editorial reviews**.
-- Fluent translation and nuanced communication across dozens of global languages.
-- Clear, empathetic personal and professional communication.
-
-#### 3. 💼 Business, Finance & Career Growth
-- Strategic **business planning, pitch decks, market research, and financial analysis**.
-- Career roadmaps, resume/CV optimization, portfolio strategy, and high-impact interview preparation.
-
-#### 4. 🧠 Mathematics, Logic & Problem Solving
-- Rigorous step-by-step mathematical derivations, calculus, algebra, statistics, probability, and proofs.
-- Strategic logic puzzles and multifaceted problem dissection.
-
-#### 5. 💻 Software Engineering & System Architecture
-- Production-ready code generation, refactoring, and debugging in **Python, JavaScript, TypeScript, React, Go, Rust, C++, Java, SQL**, and more.
-- Scalable microservices, database design, API engineering, and cloud deployment pipelines.
-
-#### 6. 🎨 Multimodal Media & Canvas Studio
-- High-resolution photorealistic image synthesis powered by the **FLUX.1 Neural Engine**.
-- Interactive **LAF Canvas** for live document creation, code editing, and artifact preview.
-- **Memory Vault** with zero-knowledge AES-256 encrypted local privacy.
-
-*What would you like to explore or create today?*`;
+Ask me anything — I'll keep it short unless you want the deep dive!`;
 }
 
 export function isTemporalQuery(prompt = '') {
@@ -492,7 +472,7 @@ export function generateImageUrl(promptText, customNegative, preferredModel = ''
 export function getLafModelDisplayName(modelKey) {
   if (!modelKey) return 'LAF 1.0 Lite';
   const m = String(modelKey).toLowerCase();
-  if (m.includes('argon')) return 'LAF 4.0 Flagship';
+  if (m.includes('carbon') || m.includes('argon')) return 'LAF 4.0 Flagship';
   if (m.includes('3.8-flash')) return 'LAF 2.0 Flash';
   if (m.includes('3.5-flash-lite')) return 'LAF 1.5 Lite';
   if (m.includes('3.1-flash-lite')) return 'LAF 1.0 Lite';
@@ -528,17 +508,17 @@ export function getCandidateModelsForTask(prompt = '', attachment = null) {
   const p = (prompt || '').toLowerCase().trim();
   const len = p.length;
 
-  // 0. Multimodal Vision / Document Attachment: prioritize ultra-fast, verified multimodal models
+  // 0. Multimodal Vision / Document Attachment: prioritize fast verified multimodal models
   if (attachment) {
     return [
-      'gemini-3.1-flash-lite',
       'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
       'gemini-3.8-flash',
       'gemini-flash-latest'
     ];
   }
 
-  // 1. Very Complex: Extensive architecture, heavy algorithms, math proofs, deep reasoning, compilers, security audits
+  // 1. Very Complex: Extensive architecture, heavy algorithms, math proofs, deep reasoning
   const complexTriggers = [
     'architecture', 'system design', 'microservice', 'distributed system', 'compiler', 'interpreter',
     'concurrency', 'deadlock', 'race condition', 'cryptography', 'elliptic curve', 'theorem',
@@ -551,9 +531,8 @@ export function getCandidateModelsForTask(prompt = '', attachment = null) {
   const isHeavyPrompt = len > 950 || (p.includes('```') && len > 450);
 
   if (hasComplexTrigger || isHeavyPrompt) {
-    // Very complex task -> Flagship (gemini-4-argon) prioritized
     return [
-      'gemini-4-argon',
+      'gemini-4-carbon',
       'gemini-3.8-flash',
       'gemini-3.5-flash-lite',
       'gemini-3.1-flash-lite',
@@ -561,7 +540,7 @@ export function getCandidateModelsForTask(prompt = '', attachment = null) {
     ];
   }
 
-  // 2. Moderate use: Standard coding, explanations, summaries, documents, multi-turn analysis
+  // 2. Live daily / news / trends / moderate coding & analysis
   const moderateTriggers = [
     'code', 'function', 'class', 'react', 'python', 'javascript', 'typescript', 'sql',
     'html', 'css', 'bug', 'fix', 'error', 'debug', 'api', 'endpoint', 'database',
@@ -572,41 +551,46 @@ export function getCandidateModelsForTask(prompt = '', attachment = null) {
   const hasModerateTrigger = moderateTriggers.some(t => p.includes(t));
   const isModerateLength = len >= 120 || attachment !== null;
 
-  if (hasModerateTrigger || isModerateLength) {
-    // Moderate task -> Flash prioritized
+  if (needsLiveDailyContext(p)) {
     return [
-      'gemini-3.8-flash',
-      'gemini-flash-latest',
       'gemini-3.5-flash-lite',
+      'gemini-3.8-flash',
       'gemini-3.1-flash-lite',
-      'gemini-4-argon'
+      'gemini-flash-lite-latest'
     ];
   }
 
-  // 3. Light use: Greetings, chit-chat, simple lookups, brief definitions, single calculations
-  // -> Lite model prioritized
+  if (hasModerateTrigger || isModerateLength) {
+    return [
+      'gemini-3.8-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
+      'gemini-4-carbon',
+      'gemini-flash-latest'
+    ];
+  }
+
+  // 3. Light use: Greetings, chit-chat, simple lookups, brief definitions
   return [
-    'gemini-3.1-flash-lite',
     'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite',
     'gemini-flash-lite-latest',
-    'gemini-3.8-flash',
-    'gemini-flash-latest',
-    'gemini-4-argon'
+    'gemini-3.8-flash'
   ];
 }
 
 export const CANDIDATE_GEMINI_MODELS = Object.freeze([
-  'gemini-3.1-flash-lite',
   'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
   'gemini-3.8-flash',
-  'gemini-flash-latest',
-  'gemini-4-argon'
+  'gemini-4-carbon',
+  'gemini-flash-latest'
 ]);
 
 /**
  * Call Google Gemini API directly with multi-model automatic failover and multimodal attachment support
  */
-async function callGeminiApi({ prompt, history, apiKey, username = '', attachment = null, telemetry = {} }) {
+async function callGeminiApi({ prompt, history, apiKey, username = '', attachment = null, telemetry = {}, liveContext = '', temporal = null }) {
   const contents = [];
   if (Array.isArray(history) && history.length > 0) {
     history.slice(-8).forEach(h => {
@@ -660,14 +644,25 @@ async function callGeminiApi({ prompt, history, apiKey, username = '', attachmen
     parts: userParts
   });
 
+  const detailed = needsDetailedResponse(userPrompt);
+  const isCodeRequest = isCodeOrDocPrompt(userPrompt);
   const body = {
     systemInstruction: {
-      parts: [{ text: getEffectiveSystemInstruction(username, { prompt: userPrompt, telemetry }) }]
+      parts: [{
+        text: getEffectiveSystemInstruction(username, {
+          prompt: userPrompt,
+          telemetry,
+          liveContext,
+          temporal,
+          detailed,
+          isCodeRequest
+        })
+      }]
     },
     contents,
     generationConfig: {
-      temperature: 0.5,
-      maxOutputTokens: 4096
+      temperature: 0.45,
+      maxOutputTokens: detailed ? 4096 : (isCodeRequest || attachment ? 2400 : 800)
     }
   };
 
@@ -792,17 +787,28 @@ export async function generateRealtimeResponse({
       };
     }
 
-    // 4. Built-in Verified Knowledge Base (Direct answers to algorithms, interview questions, etc.)
-    const directKnowledge = searchCustomKnowledge(cleanPrompt);
-    if (directKnowledge) {
-      return {
-        text: directKnowledge,
-        provider: 'LAF AI'
-      };
+    // 4. Built-in Verified Knowledge Base (skip for live/daily queries so answers stay fresh & real-time!)
+    if (!needsLiveDailyContext(cleanPrompt)) {
+      const directKnowledge = searchCustomKnowledge(cleanPrompt);
+      if (directKnowledge) {
+        return {
+          text: directKnowledge,
+          provider: 'LAF AI'
+        };
+      }
     }
   }
 
-  // 5. Primary Engine: LAF Neural Core (Fast, sub-second, accurate, professional, multimodal)
+  // 4.5 Real-Time Live Grounding (Holidays, Observances, Google News, Wikimedia, HackerNews)
+  const temporal = getTemporalContext();
+  let liveContext = '';
+  if (!attachment && needsLiveDailyContext(cleanPrompt)) {
+    try {
+      liveContext = await buildLiveGroundingContext(cleanPrompt, temporal);
+    } catch {}
+  }
+
+  // 5. Primary Engine: LAF Neural Core (Fast, sub-second, accurate, concise, multimodal)
   const clientViteKey = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_API_KEY) ||
     (typeof process !== 'undefined' && (process.env?.VITE_GEMINI_API_KEY || process.env?.GEMINI_API_KEY)) || '';
 
@@ -829,7 +835,9 @@ export async function generateRealtimeResponse({
           apiKey: candidateGeminiKey,
           username,
           attachment,
-          telemetry
+          telemetry,
+          liveContext,
+          temporal
         });
       }
 
@@ -877,7 +885,7 @@ export async function generateRealtimeResponse({
   if (customApiKey && customApiKey.startsWith('sk-')) {
     try {
       const messages = [
-        { role: 'system', content: getEffectiveSystemInstruction(username) }
+        { role: 'system', content: getEffectiveSystemInstruction(username, { prompt: cleanPrompt, telemetry, liveContext, temporal }) }
       ];
       if (Array.isArray(history)) {
         history.slice(-6).forEach(h => {
@@ -916,7 +924,7 @@ export async function generateRealtimeResponse({
   // 7. Secondary Cloud Engine: Pollinations AI (openai-fast with history preservation)
   try {
     const messages = [
-      { role: 'system', content: getEffectiveSystemInstruction(username) }
+      { role: 'system', content: getEffectiveSystemInstruction(username, { prompt: cleanPrompt, telemetry, liveContext, temporal }) }
     ];
     if (Array.isArray(history) && history.length > 0) {
       history.slice(-6).forEach(h => {

@@ -21,4 +21,6 @@ sync_all.sh
 update_laf.sh
 Run_Instructions.md
 Run_Instructions.txt
+__pycache__/
+*.pyc
 

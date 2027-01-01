@@ -1,9 +1,9 @@
 {
-  "version": "1.6.0",
-  "buildId": "laf-live-sync-v160-mobile-copilot-20261212",
-  "buildTimestamp": 1797070000000,
+  "version": "1.7.0",
+  "buildId": "laf-realtime-concise-v170-20270101",
+  "buildTimestamp": 1798773400000,
   "title": "App Update",
-  "subtext": "Tap update to apply latest changes instantly",
+  "subtext": "Real-time daily trends, live news, accurate date grounding & concise answers",
   "fullscreen": true,
-  "updatedAt": "2026-12-12T14:30:00+05:30"
+  "updatedAt": "2027-01-01T08:47:00+05:30"
 }

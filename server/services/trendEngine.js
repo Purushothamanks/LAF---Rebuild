@@ -4,38 +4,27 @@ let cachedTrends = [];
 let lastFetchedTime = 0;
 const REFRESH_INTERVAL_MS = 10 * 60 * 1000; // Auto-update every 10 minutes
 
-/**
- * Fast HTML & Boilerplate Cleaner (trafilatura / datatrove style)
- * Extracts high-density text while stripping scripts, styles, and UI noise.
- */
 function cleanExtractedText(rawHtmlOrText = '') {
   if (!rawHtmlOrText || typeof rawHtmlOrText !== 'string') return '';
-  let clean = rawHtmlOrText;
-
-  // Remove script and style elements
-  clean = clean.replace(/<script\b[^<]*>([\s\S]*?)<\/script>/gi, '');
-  clean = clean.replace(/<style\b[^<]*>([\s\S]*?)<\/style>/gi, '');
-  clean = clean.replace(/<nav\b[^<]*>([\s\S]*?)<\/nav>/gi, '');
-  clean = clean.replace(/<footer\b[^<]*>([\s\S]*?)<\/footer>/gi, '');
-  clean = clean.replace(/<!--[\s\S]*?-->/g, '');
-
-  // Strip remaining HTML tags
-  clean = clean.replace(/<[^>]+>/g, ' ');
-
-  // Normalize whitespace
-  clean = clean.replace(/\s+/g, ' ').trim();
-
-  return clean;
+  return rawHtmlOrText
+    .replace(/<script\b[^<]*>([\s\S]*?)<\/script>/gi, '')
+    .replace(/<style\b[^<]*>([\s\S]*?)<\/style>/gi, '')
+    .replace(/<nav\b[^<]*>([\s\S]*?)<\/nav>/gi, '')
+    .replace(/<footer\b[^<]*>([\s\S]*?)<\/footer>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
-/**
- * Fetch live Wikipedia page summary for real-time global knowledge
- */
 async function fetchWikiSummary(topic) {
   try {
     const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topic)}`;
     const res = await axios.get(url, {
-      headers: { 'User-Agent': 'LAF-AI-Platform/1.2 (contact@laf.ai)' },
+      headers: { 'User-Agent': 'LAF-AI-Platform/1.4 (contact@laf.ai)' },
       timeout: 5000
     });
     if (res.data && res.data.extract) {
@@ -46,105 +35,143 @@ async function fetchWikiSummary(topic) {
         thumbnail: res.data.thumbnail?.source || null
       };
     }
-  } catch (err) {
-    // Gracefully handle missing topic
-  }
+  } catch {}
   return null;
 }
 
 /**
- * Fetch latest worldwide breaking news, Wikipedia topics, & tech trends
+ * Fetch latest real-time worldwide breaking news, today's observances, Wikimedia featured news, & tech trends
  */
 async function getLatestTrends(forceRefresh = false) {
-  const now = Date.now();
-  if (!forceRefresh && cachedTrends.length > 0 && (now - lastFetchedTime < REFRESH_INTERVAL_MS)) {
+  const nowMs = Date.now();
+  if (!forceRefresh && cachedTrends.length > 0 && (nowMs - lastFetchedTime < REFRESH_INTERVAL_MS)) {
     return cachedTrends;
   }
 
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const stamp = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
   const trends = [];
 
-  // 1. Fetch HackerNews Top Stories (Live Global Tech & AI Ticker)
-  try {
-    const topRes = await axios.get('https://hacker-news.firebaseio.com/v0/topstories.json', { timeout: 4000 });
-    const storyIds = (topRes.data || []).slice(0, 6);
-    
-    const storyPromises = storyIds.map(id =>
-      axios.get(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, { timeout: 4000 }).catch(() => null)
-    );
+  const [holRes, gnewsRes, hnRes, wikiFeatRes] = await Promise.allSettled([
+    axios.get(`https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/holidays/${month}/${day}`, {
+      headers: { 'User-Agent': 'LAF-AI-Platform/1.4' },
+      timeout: 4500
+    }),
+    axios.get(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent('https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en')}`, {
+      timeout: 4500
+    }),
+    axios.get('https://hacker-news.firebaseio.com/v0/topstories.json', { timeout: 4000 }),
+    axios.get(`https://api.wikimedia.org/feed/v1/wikipedia/en/featured/${year}/${month}/${day}`, {
+      headers: { 'User-Agent': 'LAF-AI-Platform/1.4' },
+      timeout: 4500
+    })
+  ]);
 
-    const storyResults = await Promise.all(storyPromises);
-    
-    storyResults.forEach((sRes, idx) => {
-      if (sRes && sRes.data && sRes.data.title) {
-        const s = sRes.data;
-        trends.push({
-          id: `hn_${s.id}_${Date.now()}`,
-          title: s.title,
-          description: s.text ? s.text.replace(/<[^>]+>/g, '').substring(0, 160) + '...' : `Live tech story with ${s.score || 0} points on Hacker News.`,
-          category: idx % 2 === 0 ? 'AI & Technology' : 'Global Business',
-          url: s.url || `https://news.ycombinator.com/item?id=${s.id}`,
-          updatedAt: new Date().toLocaleTimeString(),
-          source: 'HackerNews Worldwide'
-        });
-      }
-    });
-  } catch (err) {
-    console.warn('[TREND-ENGINE] HackerNews sync note:', err.message);
-  }
-
-  // 2. Fetch Live Wikipedia Summaries for Major Worldwide AI & Science Topics
-  const wikiTopics = [
-    'Artificial_intelligence',
-    'Machine_learning',
-    'Quantum_computing',
-    'Large_language_model',
-    'Generative_artificial_intelligence'
-  ];
-
-  for (const topic of wikiTopics) {
-    const wikiData = await fetchWikiSummary(topic);
-    if (wikiData) {
+  // 1. Today's Holidays & Observances
+  if (holRes.status === 'fulfilled') {
+    const holidays = (holRes.value.data?.holidays || [])
+      .map((h) => cleanExtractedText(h.text).replace(/\s*\([^)]{60,}\)/g, ''))
+      .filter((t) => t && t.length > 3 && t.length < 140)
+      .slice(0, 4);
+    if (holidays.length) {
       trends.push({
-        id: `wiki_${encodeURIComponent(topic)}_${Date.now()}`,
-        title: `${wikiData.title} - Verified Global Knowledge`,
-        description: wikiData.description,
-        category: 'Future Science',
-        url: wikiData.url,
-        updatedAt: new Date().toLocaleTimeString(),
-        source: 'Wikipedia Live Feed'
+        id: `today_${year}${month}${day}`,
+        title: `Today: ${dateStr}`,
+        description: holidays.join(' • '),
+        category: 'TODAY & HISTORY',
+        url: `https://en.wikipedia.org/wiki/${month}_${day}`,
+        updatedAt: stamp,
+        source: 'Wikimedia Holidays'
       });
     }
   }
 
+  // 2. Live Google News Headlines (India & World)
+  if (gnewsRes.status === 'fulfilled' && Array.isArray(gnewsRes.value.data?.items)) {
+    gnewsRes.value.data.items.slice(0, 6).forEach((item, idx) => {
+      if (!item.title) return;
+      trends.push({
+        id: `gnews_${idx}_${nowMs}`,
+        title: cleanExtractedText(item.title),
+        description: cleanExtractedText(item.description || '').slice(0, 180) || 'Breaking headline from Google News.',
+        category: 'WORLD NEWS',
+        url: item.link || '',
+        updatedAt: item.pubDate ? new Date(item.pubDate).toLocaleDateString([], { month: 'short', day: 'numeric' }) : stamp,
+        source: item.author || 'Google News'
+      });
+    });
+  }
+
+  // 3. Live HackerNews Top Stories (Tech & AI)
+  if (hnRes.status === 'fulfilled' && Array.isArray(hnRes.value.data)) {
+    const storyIds = hnRes.value.data.slice(0, 6);
+    const storyResults = await Promise.allSettled(
+      storyIds.map((id) => axios.get(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, { timeout: 3500 }))
+    );
+    storyResults.forEach((sRes) => {
+      const s = sRes.status === 'fulfilled' ? sRes.value.data : null;
+      if (!s || !s.title) return;
+      trends.push({
+        id: `hn_${s.id}_${nowMs}`,
+        title: cleanExtractedText(s.title),
+        description: s.text ? cleanExtractedText(s.text).slice(0, 160) : `Live tech story with ${s.score || 0} points on Hacker News.`,
+        category: 'AI & TECH',
+        url: s.url || `https://news.ycombinator.com/item?id=${s.id}`,
+        updatedAt: stamp,
+        source: 'Hacker News'
+      });
+    });
+  }
+
+  // 4. Wikimedia Featured News & On This Day
+  if (wikiFeatRes.status === 'fulfilled' && wikiFeatRes.value.data) {
+    const feat = wikiFeatRes.value.data;
+    (feat.news || []).slice(0, 3).forEach((n, idx) => {
+      trends.push({
+        id: `wikinews_${idx}_${nowMs}`,
+        title: cleanExtractedText(n.story || '').slice(0, 140),
+        description: cleanExtractedText(n.links?.[0]?.extract || n.story || '').slice(0, 180),
+        category: 'WORLD NEWS',
+        url: n.links?.[0]?.content_urls?.desktop?.page || '',
+        updatedAt: stamp,
+        source: 'Wikimedia News'
+      });
+    });
+    if (feat.tfa) {
+      trends.push({
+        id: `wikitfa_${nowMs}`,
+        title: `Featured Today: ${cleanExtractedText(feat.tfa.titles?.normalized || feat.tfa.title || '')}`,
+        description: cleanExtractedText(feat.tfa.extract || '').slice(0, 190),
+        category: 'SCIENCE',
+        url: feat.tfa.content_urls?.desktop?.page || '',
+        updatedAt: stamp,
+        source: 'Wikipedia Today'
+      });
+    }
+    (feat.onthisday || []).slice(0, 2).forEach((e, idx) => {
+      trends.push({
+        id: `otd_${idx}_${nowMs}`,
+        title: `${e.year}: ${cleanExtractedText(e.text || '').slice(0, 110)}`,
+        description: cleanExtractedText(e.pages?.[0]?.extract || e.text || '').slice(0, 180),
+        category: 'TODAY & HISTORY',
+        url: e.pages?.[0]?.content_urls?.desktop?.page || '',
+        updatedAt: stamp,
+        source: 'On This Day'
+      });
+    });
+  }
+
   if (trends.length > 0) {
     cachedTrends = trends;
-    lastFetchedTime = now;
+    lastFetchedTime = nowMs;
     return cachedTrends;
   }
 
-  // Fallback curated live trends feed if network requests fail
-  cachedTrends = [
-    {
-      id: 'trend_1',
-      title: 'Autonomous AI Agents Break New Horizons in Complex System Design',
-      description: 'Multi-agent frameworks demonstrate high efficiency in self-healing code bases and end-to-end product architecture.',
-      category: 'AI & Technology',
-      url: 'https://en.wikipedia.org/wiki/Artificial_intelligence',
-      updatedAt: new Date().toLocaleTimeString(),
-      source: 'LAF Global Ticker'
-    },
-    {
-      id: 'trend_2',
-      title: 'Quantum Advantage Breakthrough in Cryptographic Verification',
-      description: 'New post-quantum lattice algorithms ensure end-to-end privacy for next-generation web platforms.',
-      category: 'Future Science',
-      url: 'https://en.wikipedia.org/wiki/Quantum_computing',
-      updatedAt: new Date().toLocaleTimeString(),
-      source: 'LAF Global Ticker'
-    }
-  ];
-
-  lastFetchedTime = now;
   return cachedTrends;
 }
 
@@ -152,4 +179,3 @@ module.exports = {
   getLatestTrends,
   fetchWikiSummary
 };
-
