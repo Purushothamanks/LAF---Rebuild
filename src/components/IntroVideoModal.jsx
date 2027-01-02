@@ -61,13 +61,11 @@ export default function IntroVideoModal({ onComplete }) {
   return (
     <div style={{
       position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      width: '100vw',
-      height: '100vh',
-      minHeight: '100dvh',
+      inset: 0,
+      width: '100%',
+      height: '100dvh',
+      maxWidth: '100%',
+      maxHeight: '100dvh',
       zIndex: 999999,
       background: '#000000',
       display: 'flex',
@@ -78,16 +76,16 @@ export default function IntroVideoModal({ onComplete }) {
     }}>
       <style>{`
         .laf-intro-video-desktop {
-          width: 100vw;
-          height: 100vh;
+          width: 100%;
+          height: 100dvh;
           object-fit: cover;
           object-position: center;
           display: block;
         }
         .laf-intro-video-mobile {
-          width: 100vw;
+          width: 100%;
           height: 100dvh;
-          max-width: 100vw;
+          max-width: 100%;
           max-height: 100dvh;
           object-fit: contain;
           object-position: center;

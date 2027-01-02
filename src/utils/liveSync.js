@@ -4,8 +4,8 @@
  * cache wiping, and Gemini-style edge-to-edge fullscreen execution.
  */
 
-export const CURRENT_BUILD_ID = 'laf-fix-dev-intercept-v181-20270101';
-export const CURRENT_BUILD_TIMESTAMP = 1798774700000;
+export const CURRENT_BUILD_ID = 'laf-fix-fullscreen-fitscreen-v192-20270102';
+export const CURRENT_BUILD_TIMESTAMP = 1798872500000;
 
 /**
  * Strictly identifies if the user is running inside the installed Mobile App

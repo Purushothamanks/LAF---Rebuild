@@ -1125,7 +1125,8 @@ export default function ChatView({
           position: 'relative', 
           background: 'var(--ds-bg-main)', 
           paddingTop: 'calc(60px + env(safe-area-inset-top, 0px))',
-          minWidth: '320px',
+          minWidth: 0,
+          maxWidth: '100%',
           transition: 'flex 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
         }}
       >

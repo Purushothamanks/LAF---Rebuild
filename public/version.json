@@ -1,9 +1,9 @@
 {
-  "version": "1.9.1",
-  "buildId": "laf-24x7-free-daily-feed-v191-20270102",
-  "buildTimestamp": 1798871700000,
-  "title": "24/7 Live Daily Feed Enabled",
-  "subtext": "Automatic zero-cost 30-min global & India national news feed powered by GitHub Actions",
-  "fullscreen": true,
-  "updatedAt": "2027-01-02T12:06:00+05:30"
+  "version": "1.9.2",
+  "buildId": "laf-fix-fullscreen-fitscreen-v192-20270102",
+  "buildTimestamp": 1798872500000,
+  "title": "Screen Fit & Fullscreen Fixed",
+  "subtext": "Clean responsive Fit Screen default for both Mobile & Desktop with manual Full Screen / Fit Screen toggle",
+  "fullscreen": false,
+  "updatedAt": "2027-01-02T12:15:00+05:30"
 }

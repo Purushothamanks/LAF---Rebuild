@@ -58,7 +58,7 @@ export default function TrendsView() {
     : trends.filter((t) => (t.category || '').toUpperCase().includes(filterCategory));
 
   return (
-    <div style={{ flex: 1, padding: '24px', overflowY: 'auto' }}>
+    <div style={{ flex: 1, minHeight: 0, width: '100%', maxWidth: '100%', padding: 'clamp(12px, 3vw, 24px)', overflowY: 'auto', overflowX: 'hidden', boxSizing: 'border-box' }}>
       {/* Header */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
         <div>

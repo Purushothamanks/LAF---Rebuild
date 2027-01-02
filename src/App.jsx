@@ -15,7 +15,6 @@ import HelpFeedbackModal from './components/HelpFeedbackModal';
 import { apiUrl } from './api';
 import { getLocalUserDb, deleteLocalConversation, clearAllLocalConversations, loadFullConversationFromVault } from './utils/aiClient';
 import { pullUserVaultFromSupabase, subscribeUserVaultRealtime, getSyncMeta, isConversationDeleted } from './utils/supabaseSync';
-import { requestAppFullscreen } from './utils/liveSync';
 
 export default function App() {
   const storedUser = typeof window !== 'undefined' ? localStorage.getItem('laf_username') : null;
@@ -60,27 +59,21 @@ export default function App() {
       metaThemeColor.setAttribute('content', theme === 'light' ? '#f8fafc' : '#090d16');
     }
 
-    // Keep LAF native default to full screen across all environments
-    if (typeof window !== 'undefined') {
-      document.documentElement.classList.add('laf-app-fullscreen');
-      if (document.body) {
-        document.body.classList.add('laf-app-fullscreen');
-      }
-
-      const handleFirstInteraction = () => {
-        requestAppFullscreen();
+    // Sync responsive fit-screen / fullscreen class cleanly (never hijack clicks into OS fullscreen)
+    if (typeof document !== 'undefined') {
+      const syncFullscreenClass = () => {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        document.documentElement.classList.toggle('laf-app-fullscreen', isFs);
+        if (document.body) {
+          document.body.classList.toggle('laf-app-fullscreen', isFs);
+        }
       };
-      window.addEventListener('touchstart', handleFirstInteraction, { passive: true, once: true });
-      window.addEventListener('click', handleFirstInteraction, { passive: true, once: true });
-      window.addEventListener('pointerdown', handleFirstInteraction, { passive: true, once: true });
-
-      // Immediate attempt if runtime allows
-      requestAppFullscreen();
-
+      syncFullscreenClass();
+      document.addEventListener('fullscreenchange', syncFullscreenClass);
+      document.addEventListener('webkitfullscreenchange', syncFullscreenClass);
       return () => {
-        window.removeEventListener('touchstart', handleFirstInteraction);
-        window.removeEventListener('click', handleFirstInteraction);
-        window.removeEventListener('pointerdown', handleFirstInteraction);
+        document.removeEventListener('fullscreenchange', syncFullscreenClass);
+        document.removeEventListener('webkitfullscreenchange', syncFullscreenClass);
       };
     }
   }, [theme]);
@@ -461,8 +454,16 @@ export default function App() {
               liveSymbiosisSignal={liveSymbiosisSignal}
             />
           )}
-          {activeTab === 'media' && <div style={{ paddingTop: '60px', height: '100%' }}><MediaStudio token={token} /></div>}
-          {activeTab === 'trends' && <div style={{ paddingTop: '60px', height: '100%' }}><TrendsView /></div>}
+          {activeTab === 'media' && (
+            <div style={{ paddingTop: 'calc(64px + env(safe-area-inset-top, 0px))', paddingBottom: 'env(safe-area-inset-bottom, 0px)', height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              <MediaStudio token={token} />
+            </div>
+          )}
+          {activeTab === 'trends' && (
+            <div style={{ paddingTop: 'calc(64px + env(safe-area-inset-top, 0px))', paddingBottom: 'env(safe-area-inset-bottom, 0px)', height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              <TrendsView />
+            </div>
+          )}
           {activeTab === 'memory' && (
             <div className="memory-vault-wrapper">
               <MemoryVault user={user} token={token} onBackToChat={() => setActiveTab('chat')} />

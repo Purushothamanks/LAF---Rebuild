@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Settings, HelpCircle, Smartphone, Share2, Trash2, LogOut, Brain, Eye } from 'lucide-react';
+import { Settings, HelpCircle, Smartphone, Share2, Trash2, LogOut, Brain, Eye, Maximize2, Minimize2 } from 'lucide-react';
+import { toggleAppFullscreen } from '../utils/liveSync';
 
 export default function UserMenu({
   user,
@@ -12,7 +13,21 @@ export default function UserMenu({
   onOpenLiveSymbiosis
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const menuRef = useRef(null);
+
+  useEffect(() => {
+    const syncFs = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
+    };
+    syncFs();
+    document.addEventListener('fullscreenchange', syncFs);
+    document.addEventListener('webkitfullscreenchange', syncFs);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFs);
+      document.removeEventListener('webkitfullscreenchange', syncFs);
+    };
+  }, []);
 
   const isAppMode = typeof window !== 'undefined' && (
     window.matchMedia('(display-mode: fullscreen)').matches ||
@@ -121,6 +136,24 @@ export default function UserMenu({
               <span>Live Co-Pilot</span>
             </button>
           )}
+
+          {/* Full Screen / Fit Screen Toggle (Desktop & Mobile) */}
+          <button
+            type="button"
+            className="user-menu-item"
+            role="menuitem"
+            onClick={() => {
+              setIsOpen(false);
+              toggleAppFullscreen();
+            }}
+          >
+            {isFullscreen ? (
+              <Minimize2 style={{ width: '16px', height: '16px', color: 'var(--ds-blue)' }} />
+            ) : (
+              <Maximize2 style={{ width: '16px', height: '16px', color: 'var(--ds-blue)' }} />
+            )}
+            <span>{isFullscreen ? 'Fit Screen' : 'Full Screen'}</span>
+          </button>
 
           {/* Help & Feedback Option */}
           {onOpenHelpFeedback && (
