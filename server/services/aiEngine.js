@@ -670,16 +670,36 @@ function getCandidateModelsForTask(prompt = '', attachment = null) {
   ];
 }
 
+let googleSearchCooldownUntil = 0;
+
+function formatGroundingSources(groundingMetadata) {
+  const chunks = groundingMetadata?.groundingChunks || [];
+  const seen = new Set();
+  const links = [];
+  for (const c of chunks) {
+    const uri = c?.web?.uri;
+    const title = (c?.web?.title || '').trim();
+    if (!uri || seen.has(uri)) continue;
+    seen.add(uri);
+    links.push(`[${title || 'Source'}](${uri})`);
+    if (links.length >= 4) break;
+  }
+  return links.length ? `\n\n*Live Sources: ${links.join(' • ')}*` : '';
+}
+
 /**
  * Direct Connection to LAF Neural Core (High-Speed Multimodal Intelligence)
+ * Automatically uses Gemini native Google Search Grounding on live queries when quota permits,
+ * with a 5-minute 429 circuit breaker falling back seamlessly to LAF's multi-source live feed.
  */
-async function callGoogleGeminiAI({ prompt, history = [], apiKey, systemPrompt, attachment = null }) {
+async function callGoogleGeminiAI({ prompt, history = [], apiKey, systemPrompt, attachment = null, allowGoogleSearch = false }) {
   if (!apiKey) return null;
   const models = getCandidateModelsForTask(prompt, attachment);
+  const trySearch = Boolean(allowGoogleSearch && !attachment && Date.now() > googleSearchCooldownUntil);
 
   for (const m of models) {
     try {
-      console.log(`[AI-ENGINE] Connecting to LAF Engine (${getLafModelDisplayName(m)})...`);
+      console.log(`[AI-ENGINE] Connecting to LAF Engine (${getLafModelDisplayName(m)})${trySearch ? ' [Google Search Grounding]' : ''}...`);
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${apiKey}`;
 
       const contents = [];
@@ -738,25 +758,45 @@ async function callGoogleGeminiAI({ prompt, history = [], apiKey, systemPrompt, 
 
       const detailed = needsDetailedResponse(prompt);
       const isCodeRequest = isCodeOrDocPrompt(prompt);
-      const res = await axios.post(
-        url,
-        {
-          systemInstruction: { parts: [{ text: systemPrompt || getSystemPrompt({ detailed, isCodeRequest }) }] },
-          contents,
-          generationConfig: {
-            temperature: 0.45,
-            maxOutputTokens: detailed ? 4096 : (isCodeRequest || attachment ? 2400 : 800)
-          }
-        },
-        { timeout: attachment ? 25000 : 14000 }
-      );
+      const basePayload = {
+        systemInstruction: { parts: [{ text: systemPrompt || getSystemPrompt({ detailed, isCodeRequest }) }] },
+        contents,
+        generationConfig: {
+          temperature: 0.45,
+          maxOutputTokens: detailed ? 4096 : (isCodeRequest || attachment ? 2400 : 900)
+        }
+      };
 
-      const raw = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (raw && raw.trim()) {
-        const sanitized = sanitizeLlmOutput(raw.trim());
+      const attemptRequest = async (withSearchTool) => {
+        const payload = withSearchTool ? { ...basePayload, tools: [{ google_search: {} }] } : basePayload;
+        return axios.post(url, payload, { timeout: attachment ? 25000 : 14000 });
+      };
+
+      let res;
+      if (trySearch) {
+        try {
+          res = await attemptRequest(true);
+        } catch (searchErr) {
+          const status = searchErr.response?.status;
+          if (status === 429 || status === 403 || status === 400) {
+            googleSearchCooldownUntil = Date.now() + 5 * 60 * 1000;
+            console.log(`[AI-ENGINE] Native google_search grounding status ${status} — using LAF multi-source live grounding for 5m.`);
+          }
+          res = await attemptRequest(false);
+        }
+      } else {
+        res = await attemptRequest(false);
+      }
+
+      const cand = res.data?.candidates?.[0];
+      const raw = (cand?.content?.parts || []).map(p => p.text || '').join('').trim();
+      if (raw) {
+        const sanitized = sanitizeLlmOutput(raw) + formatGroundingSources(cand?.groundingMetadata);
         return {
           text: sanitized,
-          provider: getLafModelDisplayName(m)
+          provider: cand?.groundingMetadata?.groundingChunks?.length
+            ? `${getLafModelDisplayName(m)} • Live Search`
+            : getLafModelDisplayName(m)
         };
       }
     } catch (err) {
@@ -848,7 +888,7 @@ async function callCloudLLM({ messages, apiKey, model = 'laf-v2' }) {
 
 function isWebSearchNeeded(prompt = '') {
   const p = String(prompt || '').toLowerCase().trim();
-  return /\b(today|today's|todays|tonight|right now|nowadays|current|currently|latest|recent|recently|news|headline|headlines|breaking|trend|trends|trending|daily|update|updates|special|holiday|holidays|festival|festivals|observance|observances|event|events|happening|happened|on this day|this week|this month|this year|2027|2028|weather|stock|price|score|who won|election|release|launched|ceo|president|prime minister|chief minister|cm of|pm of|live)\b/i.test(p);
+  return /\b(today|today's|todays|tonight|yesterday|this morning|this evening|right now|nowadays|current|currently|latest|recent|recently|news|headline|headlines|breaking|trend|trends|trending|daily|update|updates|special|holiday|holidays|festival|festivals|observance|observances|event|events|happening|happened|on this day|this week|this month|this year|2026|2027|2028|global|globally|world|worldwide|international|national|india|indian|government|govt|ministry|parliament|supreme court|rbi|fed|war|strike|strikes|conflict|attack|avalanche|earthquake|cyclone|flood|disaster|crisis|summit|treaty|election|weather|temperature|temp|rain|forecast|climate|stock|stocks|sensex|nifty|nasdaq|market|price|gold|oil|petrol|dollar|rupee|usd|inr|eur|gbp|forex|exchange rate|currency|bitcoin|btc|ethereum|eth|solana|crypto|score|match|cricket|ipl|football|fifa|nba|f1|tennis|who won|release|released|launched|launch|ceo|president|prime minister|chief minister|cm of|pm of|isro|nasa|spacex|outbreak|vaccine|virus|movie|oscar|grammy|live|briefing)\b/i.test(p);
 }
 
 /**
@@ -1194,7 +1234,8 @@ async function generateResponse({
       history,
       apiKey: geminiKey,
       systemPrompt: fullSystemPrompt,
-      attachment
+      attachment,
+      allowGoogleSearch: isWebSearchNeeded(cleanPrompt)
     });
     if (geminiRes) {
       return finalizeWithAudit({
@@ -1435,8 +1476,11 @@ async function generateGemmaResponse({ prompt = '', username = '', webGroundingC
     if (cleanRag) return cleanRag;
   }
 
-  // 6. Live Real-Time Web Grounding Search Integration (Only for explicit search requests)
-  let liveSnippets = webGroundingContext ? webGroundingContext.replace('\n[REAL-TIME LIVE GROUNDED KNOWLEDGE (2026)]:\n', '').trim() : '';
+  // 6. Live Real-Time Web Grounding Search Integration
+  const currentYear = new Date().getFullYear();
+  let liveSnippets = webGroundingContext
+    ? webGroundingContext.replace(/^\s*\[REAL-TIME LIVE GROUNDED KNOWLEDGE \([^)]*\)\]:\s*/i, '').trim()
+    : '';
   if (!liveSnippets && isWebSearchNeeded(p)) {
     try {
       liveSnippets = await searchWebGrounding(p);
@@ -1444,14 +1488,14 @@ async function generateGemmaResponse({ prompt = '', username = '', webGroundingC
   }
 
   if (liveSnippets) {
-    return `### 🌐 Real-Time Live Grounded Information (2026)
+    return `### 🌐 Real-Time Live Grounded Information (${new Date().toDateString()})
 
-Verified real-time search results for **"${p}"**:
+Verified live results for **"${p}"**:
 
 ${liveSnippets}
 
 ---
-*Synthesized using LAF 2026 Real-Time Live Web Grounding Service.*`;
+*Synthesized using LAF ${currentYear} Multi-Source Real-Time Grounding Service.*`;
   }
 
   // 7. General Questions / Concepts / Safety / AI Reasoning Fallback

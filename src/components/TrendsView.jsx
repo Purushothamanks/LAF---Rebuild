@@ -3,7 +3,7 @@ import { RefreshCw, ExternalLink } from 'lucide-react';
 import { apiUrl } from '../api';
 import { fetchLiveTrendsFeed, getTemporalContext } from '../utils/liveGrounding';
 
-const CATEGORIES = ['ALL', 'TODAY & HISTORY', 'WORLD NEWS', 'AI & TECH', 'SCIENCE'];
+const CATEGORIES = ['ALL', 'WORLD NEWS', 'INDIA / NATIONAL', 'AI & TECH', 'BUSINESS', 'SCIENCE', 'SPORTS', 'HEALTH', 'ENTERTAINMENT', 'TODAY & HISTORY'];
 
 export default function TrendsView() {
   const [trends, setTrends] = useState([]);

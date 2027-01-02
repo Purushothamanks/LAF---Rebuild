@@ -1,36 +1,30 @@
 const axios = require('axios');
+const {
+  RSS_FEEDS,
+  stripHtml,
+  fetchRssFeed,
+  fetchOkSurfFeed,
+  formatDateTag,
+  dedupeItems
+} = require('./webSearch');
+
+const USER_AGENT = 'Mozilla/5.0 (compatible; LAF-AI-Platform/2.0; +https://lafsai.web.app)';
 
 let cachedTrends = [];
 let lastFetchedTime = 0;
-const REFRESH_INTERVAL_MS = 10 * 60 * 1000; // Auto-update every 10 minutes
-
-function cleanExtractedText(rawHtmlOrText = '') {
-  if (!rawHtmlOrText || typeof rawHtmlOrText !== 'string') return '';
-  return rawHtmlOrText
-    .replace(/<script\b[^<]*>([\s\S]*?)<\/script>/gi, '')
-    .replace(/<style\b[^<]*>([\s\S]*?)<\/style>/gi, '')
-    .replace(/<nav\b[^<]*>([\s\S]*?)<\/nav>/gi, '')
-    .replace(/<footer\b[^<]*>([\s\S]*?)<\/footer>/gi, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+const REFRESH_INTERVAL_MS = 5 * 60 * 1000; // Auto-update every 5 minutes
 
 async function fetchWikiSummary(topic) {
   try {
     const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topic)}`;
     const res = await axios.get(url, {
-      headers: { 'User-Agent': 'LAF-AI-Platform/1.4 (contact@laf.ai)' },
+      headers: { 'User-Agent': USER_AGENT },
       timeout: 5000
     });
     if (res.data && res.data.extract) {
       return {
         title: res.data.title,
-        description: cleanExtractedText(res.data.extract),
+        description: stripHtml(res.data.extract),
         url: res.data.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(topic)}`,
         thumbnail: res.data.thumbnail?.source || null
       };
@@ -40,7 +34,8 @@ async function fetchWikiSummary(topic) {
 }
 
 /**
- * Fetch latest real-time worldwide breaking news, today's observances, Wikimedia featured news, & tech trends
+ * Fetch latest real-time national (India), international/world, tech, business,
+ * science/space, sports, health, entertainment & today's observances.
  */
 async function getLatestTrends(forceRefresh = false) {
   const nowMs = Date.now();
@@ -49,125 +44,185 @@ async function getLatestTrends(forceRefresh = false) {
   }
 
   const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  const stamp = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  let timeZone = 'Asia/Kolkata';
+  try {
+    timeZone = process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {}
+  const dateParts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const getPart = (t) => dateParts.find((p) => p.type === t)?.value || '';
+  const year = getPart('year') || String(now.getFullYear());
+  const month = getPart('month') || String(now.getMonth() + 1).padStart(2, '0');
+  const day = getPart('day') || String(now.getDate()).padStart(2, '0');
+  const dateStr = now.toLocaleDateString('en-US', { timeZone, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const stamp = now.toLocaleTimeString([], { timeZone, hour: '2-digit', minute: '2-digit' });
+
+  const feedList = [
+    RSS_FEEDS.india_nation,
+    RSS_FEEDS.the_hindu,
+    RSS_FEEDS.world_in,
+    RSS_FEEDS.bbc_world,
+    RSS_FEEDS.tech,
+    RSS_FEEDS.business,
+    RSS_FEEDS.science,
+    RSS_FEEDS.sports,
+    RSS_FEEDS.health,
+    RSS_FEEDS.entertainment
+  ];
+
+  const [holRes, wikiFeatRes, hnRes, spaceRes, oksurfRes, ...rssResults] = await Promise.allSettled([
+    axios.get(`https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/holidays/${month}/${day}`, {
+      headers: { 'User-Agent': USER_AGENT },
+      timeout: 5000
+    }),
+    axios.get(`https://api.wikimedia.org/feed/v1/wikipedia/en/featured/${year}/${month}/${day}`, {
+      headers: { 'User-Agent': USER_AGENT },
+      timeout: 5000
+    }),
+    axios.get('https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=6', { timeout: 4500 }),
+    axios.get('https://api.spaceflightnewsapi.net/v4/articles/?limit=4', { timeout: 4500 }),
+    fetchOkSurfFeed(5000),
+    ...feedList.map((f) => fetchRssFeed(f.url, { source: f.source, category: f.category, limit: 6 }))
+  ]);
 
   const trends = [];
-
-  const [holRes, gnewsRes, hnRes, wikiFeatRes] = await Promise.allSettled([
-    axios.get(`https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/holidays/${month}/${day}`, {
-      headers: { 'User-Agent': 'LAF-AI-Platform/1.4' },
-      timeout: 4500
-    }),
-    axios.get(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent('https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en')}`, {
-      timeout: 4500
-    }),
-    axios.get('https://hacker-news.firebaseio.com/v0/topstories.json', { timeout: 4000 }),
-    axios.get(`https://api.wikimedia.org/feed/v1/wikipedia/en/featured/${year}/${month}/${day}`, {
-      headers: { 'User-Agent': 'LAF-AI-Platform/1.4' },
-      timeout: 4500
-    })
-  ]);
 
   // 1. Today's Holidays & Observances
   if (holRes.status === 'fulfilled') {
     const holidays = (holRes.value.data?.holidays || [])
-      .map((h) => cleanExtractedText(h.text).replace(/\s*\([^)]{60,}\)/g, ''))
+      .map((h) => stripHtml(h.text).replace(/\s*\([^)]{60,}\)/g, ''))
       .filter((t) => t && t.length > 3 && t.length < 140)
-      .slice(0, 4);
+      .slice(0, 5);
     if (holidays.length) {
       trends.push({
         id: `today_${year}${month}${day}`,
         title: `Today: ${dateStr}`,
         description: holidays.join(' • '),
         category: 'TODAY & HISTORY',
-        url: `https://en.wikipedia.org/wiki/${month}_${day}`,
+        url: `https://en.wikipedia.org/wiki/${encodeURIComponent(dateStr.split(',')[1]?.trim().replace(' ', '_') || 'Main_Page')}`,
         updatedAt: stamp,
-        source: 'Wikimedia Holidays'
+        source: 'Wikimedia Holidays',
+        timestamp: nowMs
       });
     }
   }
 
-  // 2. Live Google News Headlines (India & World)
-  if (gnewsRes.status === 'fulfilled' && Array.isArray(gnewsRes.value.data?.items)) {
-    gnewsRes.value.data.items.slice(0, 6).forEach((item, idx) => {
+  // 2. Direct XML RSS Feeds (National, World, BBC, The Hindu, Tech, Business, Science, Sports, Health, Entertainment)
+  rssResults.forEach((res, fIdx) => {
+    if (res.status !== 'fulfilled' || !Array.isArray(res.value)) return;
+    res.value.forEach((item, idx) => {
       if (!item.title) return;
       trends.push({
-        id: `gnews_${idx}_${nowMs}`,
-        title: cleanExtractedText(item.title),
-        description: cleanExtractedText(item.description || '').slice(0, 180) || 'Breaking headline from Google News.',
-        category: 'WORLD NEWS',
-        url: item.link || '',
-        updatedAt: item.pubDate ? new Date(item.pubDate).toLocaleDateString([], { month: 'short', day: 'numeric' }) : stamp,
-        source: item.author || 'Google News'
+        id: `rss_${fIdx}_${idx}_${nowMs}`,
+        title: item.title,
+        description: item.description || `Latest ${item.category.toLowerCase()} update from ${item.source}.`,
+        category: item.category,
+        url: item.url || '',
+        updatedAt: formatDateTag(item.pubDate) || stamp,
+        source: item.source,
+        timestamp: item.timestamp || 0
+      });
+    });
+  });
+
+  // 3. Fallback ok.surf headlines (if any RSS feed returned empty)
+  if (oksurfRes.status === 'fulfilled' && oksurfRes.value) {
+    const map = {
+      World: 'WORLD NEWS',
+      Business: 'BUSINESS',
+      Technology: 'AI & TECH',
+      Science: 'SCIENCE',
+      Sports: 'SPORTS',
+      Health: 'HEALTH',
+      Entertainment: 'ENTERTAINMENT'
+    };
+    Object.entries(map).forEach(([okCat, lafCat]) => {
+      const existing = trends.filter((t) => t.category === lafCat).length;
+      if (existing >= 4) return;
+      const list = Array.isArray(oksurfRes.value[okCat]) ? oksurfRes.value[okCat] : [];
+      list.slice(0, 5 - existing).forEach((item, idx) => {
+        if (!item?.title) return;
+        trends.push({
+          id: `ok_${okCat}_${idx}_${nowMs}`,
+          title: stripHtml(item.title),
+          description: `Live ${okCat.toLowerCase()} report from ${item.source || 'Global News'}.`,
+          category: lafCat,
+          url: item.link || '',
+          thumbnail: item.og || null,
+          updatedAt: stamp,
+          source: item.source || 'Global News',
+          timestamp: nowMs - idx * 60000
+        });
       });
     });
   }
 
-  // 3. Live HackerNews Top Stories (Tech & AI)
-  if (hnRes.status === 'fulfilled' && Array.isArray(hnRes.value.data)) {
-    const storyIds = hnRes.value.data.slice(0, 6);
-    const storyResults = await Promise.allSettled(
-      storyIds.map((id) => axios.get(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, { timeout: 3500 }))
-    );
-    storyResults.forEach((sRes) => {
-      const s = sRes.status === 'fulfilled' ? sRes.value.data : null;
-      if (!s || !s.title) return;
+  // 4. Hacker News live stories
+  if (hnRes.status === 'fulfilled' && Array.isArray(hnRes.value.data?.hits)) {
+    hnRes.value.data.hits.slice(0, 5).forEach((h) => {
+      if (!h.title) return;
       trends.push({
-        id: `hn_${s.id}_${nowMs}`,
-        title: cleanExtractedText(s.title),
-        description: s.text ? cleanExtractedText(s.text).slice(0, 160) : `Live tech story with ${s.score || 0} points on Hacker News.`,
+        id: `hn_${h.objectID}`,
+        title: stripHtml(h.title),
+        description: `Live tech discussion (${h.points || 0} pts • ${h.num_comments || 0} comments).`,
         category: 'AI & TECH',
-        url: s.url || `https://news.ycombinator.com/item?id=${s.id}`,
-        updatedAt: stamp,
-        source: 'Hacker News'
+        url: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`,
+        updatedAt: formatDateTag(h.created_at) || stamp,
+        source: 'Hacker News',
+        timestamp: h.created_at ? Date.parse(h.created_at) : 0
       });
     });
   }
 
-  // 4. Wikimedia Featured News & On This Day
+  // 5. Spaceflight News
+  if (spaceRes.status === 'fulfilled' && Array.isArray(spaceRes.value.data?.results)) {
+    spaceRes.value.data.results.forEach((a) => {
+      if (!a.title) return;
+      trends.push({
+        id: `space_${a.id}`,
+        title: stripHtml(a.title),
+        description: stripHtml(a.summary || '').slice(0, 180),
+        category: 'SCIENCE',
+        url: a.url || '',
+        thumbnail: a.image_url || null,
+        updatedAt: formatDateTag(a.published_at) || stamp,
+        source: a.news_site || 'Spaceflight News',
+        timestamp: a.published_at ? Date.parse(a.published_at) : 0
+      });
+    });
+  }
+
+  // 6. Wikimedia Featured News & On This Day
   if (wikiFeatRes.status === 'fulfilled' && wikiFeatRes.value.data) {
     const feat = wikiFeatRes.value.data;
     (feat.news || []).slice(0, 3).forEach((n, idx) => {
       trends.push({
-        id: `wikinews_${idx}_${nowMs}`,
-        title: cleanExtractedText(n.story || '').slice(0, 140),
-        description: cleanExtractedText(n.links?.[0]?.extract || n.story || '').slice(0, 180),
+        id: `wikinews_${idx}_${year}${month}${day}`,
+        title: stripHtml(n.story || '').slice(0, 150),
+        description: stripHtml(n.links?.[0]?.extract || n.story || '').slice(0, 180),
         category: 'WORLD NEWS',
         url: n.links?.[0]?.content_urls?.desktop?.page || '',
         updatedAt: stamp,
-        source: 'Wikimedia News'
+        source: 'Wikimedia In The News',
+        timestamp: nowMs - 3600000
       });
     });
-    if (feat.tfa) {
-      trends.push({
-        id: `wikitfa_${nowMs}`,
-        title: `Featured Today: ${cleanExtractedText(feat.tfa.titles?.normalized || feat.tfa.title || '')}`,
-        description: cleanExtractedText(feat.tfa.extract || '').slice(0, 190),
-        category: 'SCIENCE',
-        url: feat.tfa.content_urls?.desktop?.page || '',
-        updatedAt: stamp,
-        source: 'Wikipedia Today'
-      });
-    }
     (feat.onthisday || []).slice(0, 2).forEach((e, idx) => {
       trends.push({
-        id: `otd_${idx}_${nowMs}`,
-        title: `${e.year}: ${cleanExtractedText(e.text || '').slice(0, 110)}`,
-        description: cleanExtractedText(e.pages?.[0]?.extract || e.text || '').slice(0, 180),
+        id: `otd_${idx}_${year}${month}${day}`,
+        title: `${e.year}: ${stripHtml(e.text || '').slice(0, 120)}`,
+        description: stripHtml(e.pages?.[0]?.extract || e.text || '').slice(0, 180),
         category: 'TODAY & HISTORY',
         url: e.pages?.[0]?.content_urls?.desktop?.page || '',
         updatedAt: stamp,
-        source: 'On This Day'
+        source: 'On This Day',
+        timestamp: 0
       });
     });
   }
 
-  if (trends.length > 0) {
-    cachedTrends = trends;
+  const finalTrends = dedupeItems(trends);
+  if (finalTrends.length > 0) {
+    cachedTrends = finalTrends;
     lastFetchedTime = nowMs;
     return cachedTrends;
   }

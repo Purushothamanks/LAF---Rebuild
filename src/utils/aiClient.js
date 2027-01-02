@@ -614,8 +614,26 @@ export const CANDIDATE_GEMINI_MODELS = Object.freeze([
   'gemini-flash-latest'
 ]);
 
+let clientGoogleSearchCooldownUntil = 0;
+
+function formatClientGroundingSources(groundingMetadata) {
+  const chunks = groundingMetadata?.groundingChunks || [];
+  const seen = new Set();
+  const links = [];
+  for (const c of chunks) {
+    const uri = c?.web?.uri;
+    const title = (c?.web?.title || '').trim();
+    if (!uri || seen.has(uri)) continue;
+    seen.add(uri);
+    links.push(`[${title || 'Source'}](${uri})`);
+    if (links.length >= 4) break;
+  }
+  return links.length ? `\n\n*Live Sources: ${links.join(' • ')}*` : '';
+}
+
 /**
- * Call Google Gemini API directly with multi-model automatic failover and multimodal attachment support
+ * Call Google Gemini API directly with multi-model failover, native Google Search Grounding
+ * (with 5-minute 429 circuit breaker falling back to LAF's live CORS feeds), and multimodal support.
  */
 async function callGeminiApi({ prompt, history, apiKey, username = '', attachment = null, telemetry = {}, liveContext = '', temporal = null }) {
   const contents = [];
@@ -673,6 +691,7 @@ async function callGeminiApi({ prompt, history, apiKey, username = '', attachmen
 
   const detailed = needsDetailedResponse(userPrompt);
   const isCodeRequest = isCodeOrDocPrompt(userPrompt);
+  const wantLiveSearch = !attachment && needsLiveDailyContext(userPrompt) && Date.now() > clientGoogleSearchCooldownUntil;
   const body = {
     systemInstruction: {
       parts: [{
@@ -689,7 +708,7 @@ async function callGeminiApi({ prompt, history, apiKey, username = '', attachmen
     contents,
     generationConfig: {
       temperature: 0.45,
-      maxOutputTokens: detailed ? 4096 : (isCodeRequest || attachment ? 2400 : 800)
+      maxOutputTokens: detailed ? 4096 : (isCodeRequest || attachment ? 2400 : 900)
     }
   };
 
@@ -699,29 +718,49 @@ async function callGeminiApi({ prompt, history, apiKey, username = '', attachmen
   for (const modelName of targetedModels) {
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
-      const controller = new AbortController();
-      const timeoutMs = attachment ? 25000 : 14000;
-      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: controller.signal
-      });
+      const executeCall = async (withSearchTool) => {
+        const controller = new AbortController();
+        const timeoutMs = attachment ? 25000 : 14000;
+        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const payload = withSearchTool ? { ...body, tools: [{ google_search: {} }] } : body;
+          return await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+          });
+        } finally {
+          clearTimeout(timeoutId);
+        }
+      };
 
-      clearTimeout(timeoutId);
+      let res;
+      if (wantLiveSearch) {
+        res = await executeCall(true);
+        if (!res.ok && (res.status === 429 || res.status === 403 || res.status === 400)) {
+          clientGoogleSearchCooldownUntil = Date.now() + 5 * 60 * 1000;
+          res = await executeCall(false);
+        }
+      } else {
+        res = await executeCall(false);
+      }
 
       if (!res.ok) {
         continue;
       }
 
       const data = await res.json();
-      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (rawText && rawText.trim()) {
+      const cand = data.candidates?.[0];
+      const rawText = (cand?.content?.parts || []).map(p => p.text || '').join('').trim();
+      if (rawText) {
+        const hasSearchCitations = Boolean(cand?.groundingMetadata?.groundingChunks?.length);
         return {
-          text: sanitizeLafResponse(rawText.trim()),
-          provider: getLafModelDisplayName(modelName)
+          text: sanitizeLafResponse(rawText) + formatClientGroundingSources(cand?.groundingMetadata),
+          provider: hasSearchCitations
+            ? `${getLafModelDisplayName(modelName)} • Live Search`
+            : getLafModelDisplayName(modelName)
         };
       }
     } catch (err) {
