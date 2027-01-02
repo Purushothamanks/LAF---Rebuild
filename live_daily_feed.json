@@ -1,0 +1,813 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2027-01-02T06:35:40.131Z",
+  "dateStr": "Saturday, January 2, 2027",
+  "isoDate": "2027-01-02",
+  "timeZone": "Asia/Kolkata",
+  "totalItems": 75,
+  "categoryCounts": {
+    "TODAY & HISTORY": 3,
+    "INDIA / NATIONAL": 12,
+    "WORLD NEWS": 15,
+    "AI & TECH": 11,
+    "BUSINESS": 6,
+    "SCIENCE": 10,
+    "SPORTS": 6,
+    "HEALTH": 6,
+    "ENTERTAINMENT": 6
+  },
+  "holidays": [
+    "Ancestry Day (Haiti)",
+    "Berchtold's Day (Switzerland)",
+    "Christian feast day: Basil the Great (Catholic Church and Church of England)",
+    "Christian feast day: Blessed Guillaume Repin",
+    "Christian feast day: Gregory of Nazianzus (Catholic Church)",
+    "Christian feast day: John the Good",
+    "Christian feast day: Macarius of Alexandria",
+    "Christian feast day: Blessed Marie Anne Blondin"
+  ],
+  "forex": {
+    "base": "USD",
+    "updatedAt": "Sat, 02 Jan 2027 00:02:31 +0000",
+    "rates": {
+      "INR": 93.67,
+      "EUR": 0.9468,
+      "GBP": 0.7881,
+      "JPY": 162.81,
+      "AED": 3.67
+    }
+  },
+  "crypto": {
+    "BTC": {
+      "usd": 46906,
+      "inr": 4388817,
+      "change24h": -4.99
+    },
+    "ETH": {
+      "usd": 1526.56,
+      "inr": 142835,
+      "change24h": -4.74
+    },
+    "SOL": {
+      "usd": 57.53,
+      "inr": 5382.74,
+      "change24h": -4.27
+    }
+  },
+  "items": [
+    {
+      "id": "today_20270102",
+      "title": "Today: Saturday, January 2, 2027",
+      "description": "Ancestry Day (Haiti) • Berchtold's Day (Switzerland) • Christian feast day: Basil the Great (Catholic Church and Church of England) • Christian feast day: Blessed Guillaume Repin • Christian feast day: Gregory of Nazianzus (Catholic Church)",
+      "category": "TODAY & HISTORY",
+      "url": "https://en.wikipedia.org/wiki/January_2",
+      "updatedAt": "06:35 AM",
+      "source": "Wikimedia Holidays",
+      "timestamp": 1798871740141
+    },
+    {
+      "id": "rss_0_0_1798871740141",
+      "title": "At least 72 dead in Indian Kashmir after Himalayan avalanche goes undetected for days - France 24",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMi0AFBVV95cUxQYkxnUV9HWnFNNkxTUHpncndUcWFiSjQtaTNKNzRscTd5QmE0TzZXVG1nREdkUW9GQWpiZkdMVXBqUHJjay1lWUVDbUZ1dGFuRDRyUUtPcFZKT0ZmSHJLN1ZzQzQzUkl5ZmhodEtKSF80M2ZrLWpIVX",
+      "category": "INDIA / NATIONAL",
+      "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQYkxnUV9HWnFNNkxTUHpncndUcWFiSjQtaTNKNzRscTd5QmE0TzZXVG1nREdkUW9GQWpiZkdMVXBqUHJjay1lWUVDbUZ1dGFuRDRyUUtPcFZKT0ZmSHJLN1ZzQzQzUkl5ZmhodEtKSF80M2ZrLWpIVXMxQ3owMHpTWEFlcGR3UlZzLVhWTlhGbDIyemNlN2NRd0kzRzV2QWhRQmxnYzVoUE4zTmhwV3RIczRCMzUzYUhzWk81MkRpSndyNnBwVkM5UnAybmw1YU1B?oc=5",
+      "updatedAt": "13h ago",
+      "source": "France 24",
+      "timestamp": 1798826534000
+    },
+    {
+      "id": "rss_0_1_1798871740141",
+      "title": "He was suspended after a video of him singing devotional song during a Hanuman Jayanti procession went vi - The Times of India",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMirwNBVV95cUxNNXZTME5sVFJ4SmtZTjZJUzNqcUpRVnlJU0lqdEJ6VE5KWmFHbERlalBZSFFzLVJKYzJRYS0zZldiaTY1UWhPTUhvUzhEZURYZjU0amxQVkVXa2J1Y1hVd1lUYm5RY3lRYndFQTZva01ZeDdmWWhSZW",
+      "category": "INDIA / NATIONAL",
+      "url": "https://news.google.com/rss/articles/CBMirwNBVV95cUxNNXZTME5sVFJ4SmtZTjZJUzNqcUpRVnlJU0lqdEJ6VE5KWmFHbERlalBZSFFzLVJKYzJRYS0zZldiaTY1UWhPTUhvUzhEZURYZjU0amxQVkVXa2J1Y1hVd1lUYm5RY3lRYndFQTZva01ZeDdmWWhSZWtPdXk2YU5tME9xeng5N2dBc1FSZ014bkFGSFYtWjN4UlNCdjJuV1NlRXBLMXhjcG5rc0JmZ24zU25QMVdrZS1HbEpUM09fRlNibjhfVWYtV2Ntd1JOOFlqTDR0dG9BTVNPdmgtTmpuNkxQdndXdVVodlEwYjc1VnBVOGsxbWlvd2ZuanptU3BpUkxRcjlpZmFDcFNWVXJ3dlQxWDBBYWhxOXNSZ2V4ZXJpcG1KQ284aU0ySWF6UnZPRmlzeFA4UTVsZFBDQkVweV9aSFprRm4xSWZkaEdSTkt1RHkzb2lCWW9oZ29PRnBaLTFYdlY4SnluMkNkbnZwTkVZZ29SZnN5dlltZmtkUVV2cWFybUR2ZnhfeVNRME1oa1dnM2xBcHJjRXQ1Wk51ejlkYVIyejRDMjExeERvVdIBtANBVV95cUxPbkg3NFRrUnlSNUJMdmxxTGxjckYya1d4RTc2REMxWGJlTzc1ZF9NMXVCTkZWR1FjV1JLZXoyVHp3Q3I0YU8xcEt6LS01WkpoR3FidGt0OHpSUFppZWRpR0JmMXNNcUN4NkdjbDNEN1B4R0lkSGozeFowMTgyVWpyeU9zZGttc2VPRl9yZDNubGhIVkcwa2tUbXN5UXhmZEx5QTBKaWxBVE1wMEtXMWZINEZSYlY2d0dxQ0lpWjNjdDZ5VVEzVWdfdV9LY1FSNDk0ZEVmSmdJTTZKRzBWalFWRGRJaERFTU9tbWdBLW1pMHVPckpMM2NyQ2c5TFlGa0VfaUlxeEF6NVp4OHA3TEJQQi1qMjN3aGdieHhoQTlFRlZwZS1aMERSeVJ0QUxEWTRHQWFXWHF2cGlpbjM3UUdHcFBNazdyalZFNFd1dDN6eDE0WU14bjk3aTNhN3JSUlFWakgwQTFLZWZOU3c5SHcwWUpZdHd0dC0wOGpXTkYtNDZNYUJXSDg4UzMtM3V4Q1huYkJyblJCNVdwUTlRY3daTGw1SnVKUDdNLU1iMXppeUdCN3FI?oc=5",
+      "updatedAt": "24h ago",
+      "source": "The Times of India",
+      "timestamp": 1798785840000
+    },
+    {
+      "id": "rss_0_2_1798871740141",
+      "title": "PM Modi to distribute over 71,000 appointment letters today to newly appointed youth in various Govt Depts & Organisations - News On AIR",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMi3gFBVV95cUxPd0V1SVR0Z1lSSnVhajU1UWd1M1B5MXNFWWcxelVqTXNJcmNtaUxTQ3lpVWJXUGVuc2NDb1pJbHE1OUxzZzhycUMwQ3NJRV93V01LVS1BZ1JtYnU2dW16Z1V0eVJFaGVPd2UzR0RCMF85c2FMVFUzLT",
+      "category": "INDIA / NATIONAL",
+      "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxPd0V1SVR0Z1lSSnVhajU1UWd1M1B5MXNFWWcxelVqTXNJcmNtaUxTQ3lpVWJXUGVuc2NDb1pJbHE1OUxzZzhycUMwQ3NJRV93V01LVS1BZ1JtYnU2dW16Z1V0eVJFaGVPd2UzR0RCMF85c2FMVFUzLTJNWWo1LW40UG9XaFU5NkVwblFwbW9kRExHR1M1RW02M0dxWEhGWHZrWHV0d2xnR3BIVXVkOXU0MUQ5cmp0bEkzZEtERUZicXZMaU9UNGVEdmxoWkpUWW5SbGJMM2FpelFxa3BsWkE?oc=5",
+      "updatedAt": "5h ago",
+      "source": "News On AIR",
+      "timestamp": 1798853888000
+    },
+    {
+      "id": "rss_0_3_1798871740141",
+      "title": "Ties with India will be reset this year, says Bangladesh PM in New Year wish to PM Modi - The Hindu",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMi_AFBVV95cUxOSlZMdkdpYnRzNFhMczVtTjUwbGJaU3ZkSl93Zjl0Zk5JMW5YUG1zanUzb2tnSm9hQUlzWHNKY2d3Sk9pLTVhMWxKZVVMeEhzU3lSOFl5SE5NT2YweHhmU3d6dVJUTWNXNDRudmJHblpCS0RneVlmZm",
+      "category": "INDIA / NATIONAL",
+      "url": "https://news.google.com/rss/articles/CBMi_AFBVV95cUxOSlZMdkdpYnRzNFhMczVtTjUwbGJaU3ZkSl93Zjl0Zk5JMW5YUG1zanUzb2tnSm9hQUlzWHNKY2d3Sk9pLTVhMWxKZVVMeEhzU3lSOFl5SE5NT2YweHhmU3d6dVJUTWNXNDRudmJHblpCS0RneVlmZmtMZkFyd1pwTTlsZ3p0QUl0ZXhKbFNjNlF3bjE4RUlFMkVsUEwxTkRkc2kzQllqM1NUOTdCTkR2cUhtWHZSOVYtaXQ3WnJ4TGV3VXZqU1BtY2tWcU1Ma1ZaTGpvci1qb2pkZk9CUHNiVGI2RzNWZHpGRVFLV2xFYkNzT3RzT1paeGprVELSAYMCQVVfeXFMT0NjeFE1STdGeUo5WkI5RWRpVVN1ZGNnX3p0YkUwZXVwdjJGUmIzV3pfVm5YWnpobkRNZFVDeUZmMlBueFFoek04LThGazFrbTE2cGFEU1hScy1iRTlkRGNtNjR3dlBpWXFXQ1l5QWNHSThGc1JrNDdFS1VFLUxSbWp2ZmNqUW1GVTdFaWYwVmlmanV4bElnemdJVGdnT1ZDZGYxLXlTQ18zclA4VGpXblNSTHNBaExxMVAzd2RweFBxQUJxMTk5d3lkY05kZGJMN0FXdkd3SGVKWUVGY25rQkY5VHdRdHhVSk12UzBwbXgyT2huNW1rR3JaMzZUS19lMU5RYw?oc=5",
+      "updatedAt": "18h ago",
+      "source": "The Hindu",
+      "timestamp": 1798805601000
+    },
+    {
+      "id": "rss_0_4_1798871740141",
+      "title": "IAF mobilises helicopters across avalanche-hit Kashmir and Ladakh as Gurez toll mounts - videos - The Times of India",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMi8wFBVV95cUxNVlh0Tkx6ME9IaTM2b3dxbS1fUXczWkRDQXZtSGxiaTF4S3paVjZwS3BKMnJ0WFkwekpDMElhY1VnMFNNYmlnb1VqV09BS0xCcmtENFQ5OExqNUY1cm84V0gta2gwQ2doWEJ5M2UyRnpMdFJlQlpuMV",
+      "category": "INDIA / NATIONAL",
+      "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxNVlh0Tkx6ME9IaTM2b3dxbS1fUXczWkRDQXZtSGxiaTF4S3paVjZwS3BKMnJ0WFkwekpDMElhY1VnMFNNYmlnb1VqV09BS0xCcmtENFQ5OExqNUY1cm84V0gta2gwQ2doWEJ5M2UyRnpMdFJlQlpuMVhITzVEaGRpMkszWUpCSHVaODB1VWFaSk9hM3VfbUV4ZDVFUThsZk5xbXMzQmdRSFg5T3RnaTNqcjZuWndHSXhOamY1b2lpVE5QQTBMUFRmdHJOR3Z3NUZxM3QyQThHazY1WWJyd1dmejFkQk0wNjRwTnN1Yk5NN0hDZ0k?oc=5",
+      "updatedAt": "Jan 1, 2027",
+      "source": "The Times of India",
+      "timestamp": 1798782720000
+    },
+    {
+      "id": "rss_0_5_1798871740141",
+      "title": "J&K, Himachal Pradesh likely to receive heavy snowfall on January 3, temperature to rise in NCT Delhi: IMD | India News - Hindustan Times",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMijAJBVV95cUxQYW1tN0RsdTkwUTFUQ2NHdi1uaVdEOUE3SEJOanU1VUd1YUJwSl9pUkY5T3R0ZWp0bVdmQnd0ci1vR1hhNXFHMzdsT3V1N3oxXzJOTi1ELVNxWGk4SEszcURNRjBndC00MEpTU1R2MVFEOGZQa3JrZn",
+      "category": "INDIA / NATIONAL",
+      "url": "https://news.google.com/rss/articles/CBMijAJBVV95cUxQYW1tN0RsdTkwUTFUQ2NHdi1uaVdEOUE3SEJOanU1VUd1YUJwSl9pUkY5T3R0ZWp0bVdmQnd0ci1vR1hhNXFHMzdsT3V1N3oxXzJOTi1ELVNxWGk4SEszcURNRjBndC00MEpTU1R2MVFEOGZQa3JrZnpEd3ZDUzZ4N2tUOW9uVWt5VkdzRnFjbTU0aVVVZ1dmZ0ZmTHh1b3pwWm9YamxYMGpNOXdwMF9reVlucms0SEEyOFdXME5WaC1jTmw4QVhCQXpzQUVwa3RvOXg3b2ZLbzlIdVVFVXRyZzByR1V1Y1FTc2oxVkh5MFF5MFRNalh1RzJ3MU5vSHRUdm9zSG1WV182MUln0gGSAkFVX3lxTFBVLUlwcjgtdnZLeUVsZTNkQXJuM1BuR25KNVkxLWdWWmFXblZBREgwOFdwTFViYWxXY3pDdUFjazlqck1lZmZ1eFRsLUVuZlIxU00tc0YzRXR1WVBSOVhrdFA5ZEI2cFhmX3FlMUtEZFUtbDc2VTFxOXFCWkxDRVZBV3QwbjgxbGw3QXdzZks5d3RoRVAwUUFFbjR0M2lFaHRLY2FfeXp5U3AyZTVPRHhCeF9mV0RZY1VpUUgwMVU2MTJ0ak1JbE1xWUVRU1MtNXRZLU44R1RKNEwwQjFWUkE2MTE2SXpkNnN6OTMxNUtKMFk4NUVnYWduMHhyaGx4WXk2Umo5UWJOZkZQa19obF81MlE?oc=5",
+      "updatedAt": "19h ago",
+      "source": "Hindustan Times",
+      "timestamp": 1798802041000
+    },
+    {
+      "id": "rss_1_0_1798871740141",
+      "title": "Telangana IAS transfers Jan 2027 | Major reshuffle; RV Karnan is new MD of Hyderabad Water Board",
+      "description": "Chevvuru Hari Kiran, Commissioner, Prohibition and Excise was transferred and posted as GHMC Commissioner",
+      "category": "INDIA / NATIONAL",
+      "url": "https://www.thehindu.com/news/national/telangana/telangana-ias-transfers-jan-2027-major-reshuffle-rv-karnan-is-new-md-of-hyderabad-water-board/article71882750.ece",
+      "updatedAt": "21m ago",
+      "source": "The Hindu",
+      "timestamp": 1798870470000
+    },
+    {
+      "id": "rss_1_1_1798871740141",
+      "title": "Kashmir Avalanche: Death toll 72, 10 missing as rescue operations continue",
+      "description": "The death toll from a series of avalanches across Jammu and Kashmir and Ladakh has risen to 72, with 10 people still missing. Rescue teams are battling heavy snow and difficult terrain to reach isolated villages in Bandi",
+      "category": "INDIA / NATIONAL",
+      "url": "https://www.thehindu.com/videos/kashmir-avalanche-death-toll-72-10-missing-as-rescue-operations-continue/article71882744.ece",
+      "updatedAt": "31m ago",
+      "source": "The Hindu",
+      "timestamp": 1798869904000
+    },
+    {
+      "id": "rss_1_2_1798871740141",
+      "title": "Arunachal Pradesh: ED attaches nearly ₹37-crore assets in fisheries department fund scam",
+      "description": "The attachment has been made by the ED’s Itanagar sub-zonal office under the Prevention of Money Laundering Act (PMLA), 2002",
+      "category": "INDIA / NATIONAL",
+      "url": "https://www.thehindu.com/news/national/arunachal-pradesh/arunachal-pradesh-ed-attaches-nearly-37-crore-assets-in-fisheries-department-fund-scam/article71882727.ece",
+      "updatedAt": "32m ago",
+      "source": "The Hindu",
+      "timestamp": 1798869847000
+    },
+    {
+      "id": "rss_1_3_1798871740141",
+      "title": "Army intensifies rescue operations in avalanche-hit Gurez Valley in J&K",
+      "description": "Search and rescue operations are being scaled up at three locations where 10 people remain missing: GG Sheikh (8), Abdullun (1) and Kuthrinthal (1). Inducting the NDRF team into GG Sheikh remains a key priority, the rele",
+      "category": "INDIA / NATIONAL",
+      "url": "https://www.thehindu.com/news/national/jammu-and-kashmir/army-intensifies-rescue-operations-in-avalanche-hit-gurez-valley-in-jk/article71882716.ece",
+      "updatedAt": "46m ago",
+      "source": "The Hindu",
+      "timestamp": 1798868955000
+    },
+    {
+      "id": "rss_1_4_1798871740141",
+      "title": "What are the mitigation plans for drought-hit States? | Explained",
+      "description": "According to the National Crisis Management Plan for Drought, prepared by the Ministry in 2026, the primary responsibility of managing drought is that of the State Governments",
+      "category": "INDIA / NATIONAL",
+      "url": "https://www.thehindu.com/news/national/what-are-the-mitigation-plans-for-drought-hit-states-explained/article71882667.ece",
+      "updatedAt": "49m ago",
+      "source": "The Hindu",
+      "timestamp": 1798868774000
+    },
+    {
+      "id": "rss_1_5_1798871740141",
+      "title": "Air India, AI Express, IndiGo international flights face disruptions due to West Asia situation",
+      "description": "Air India Express, which has significant operations to Gulf countries, said in a post on X that some of its flights to and from the region may be delayed, rerouted or cancelled",
+      "category": "INDIA / NATIONAL",
+      "url": "https://www.thehindu.com/news/national/air-india-ai-express-indigo-international-flights-face-disruptions-due-to-west-asia-situation/article71882677.ece",
+      "updatedAt": "1h ago",
+      "source": "The Hindu",
+      "timestamp": 1798867314000
+    },
+    {
+      "id": "rss_2_0_1798871740141",
+      "title": "US and Israel attack Iran again: What we know so far - Al Jazeera",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMilgFBVV95cUxNYUFtNXB2d3dNVm9sWU9zMjBlMUxxaHFSOXBqRU15WEc2Q080cXFNSFVtem1OOHdYbEZqaGpKLU1LOWIwUVRNcVF0S2haYTFPbFM4ejNKM2J1QUVuZlJRSTc4SVFOcU5WOVk5UW1Xb2RSTEh6MU5KM2",
+      "category": "WORLD NEWS",
+      "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNYUFtNXB2d3dNVm9sWU9zMjBlMUxxaHFSOXBqRU15WEc2Q080cXFNSFVtem1OOHdYbEZqaGpKLU1LOWIwUVRNcVF0S2haYTFPbFM4ejNKM2J1QUVuZlJRSTc4SVFOcU5WOVk5UW1Xb2RSTEh6MU5KM21ER2JBMjhJdWdnVWJScm85eGFSMVhqNzVTY1F3TVHSAZsBQVVfeXFMT2RDNEFpZWppTzZqYk5JMXhBYy1FTlZkSXlLMk9vdzFLd2hrSHBGa0c3WXdYcWo4T1JZLU1wZGtCZzVXOFlSeFJINkRhMkpCcGlZS3VKYjJvVmRmYUxlMk0tbXZRUHd1YldxcDVOQnFORGdYYzJ3VFd1aVg0ZmxmN2FUS1k3MElfcjdlRGdDY0tyQkRrdzJiLXUzS2s?oc=5",
+      "updatedAt": "2h ago",
+      "source": "Al Jazeera",
+      "timestamp": 1798865277000
+    },
+    {
+      "id": "rss_2_1_1798871740141",
+      "title": "IndiGo, Air India Cancel Flights To Middle East As US-Iran War Resumes - NDTV",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMizAFBVV95cUxPTGRqeG9OQlNySXZDX2FuLURpdDFjb1NmMDhxc3hIZE11YnlsQ2JucnBEMVlSUzBfRGxmQUJxVU1mS0p0YW5FamZlUEZlMGE4UmFuay1BVUhTYWp3dTNQU2tFTjB0aGFPdmc4R2FoVlRDWG82UVl5ek",
+      "category": "WORLD NEWS",
+      "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPTGRqeG9OQlNySXZDX2FuLURpdDFjb1NmMDhxc3hIZE11YnlsQ2JucnBEMVlSUzBfRGxmQUJxVU1mS0p0YW5FamZlUEZlMGE4UmFuay1BVUhTYWp3dTNQU2tFTjB0aGFPdmc4R2FoVlRDWG82UVl5ekl6aWtVb0tvR2lNcWV3ZllESmlPV3F5ME51NHhLTEIyUnZMY1JjYlluaXY3TEtsLXNtLXVEcWJXS2VPMnEyY1ZMdkZnOGIwVGs0eUkzaDItbVFFS0zSAdQBQVVfeXFMTWVQUXBuUnc2SnJpUDRlcnJ6eHN5cllVQjV0NTJ3ZVFLbHJWZi1TRkh2SmVmdzJYZkNuNzVKR2xYZ1NWWS1pVHo1NXM0YlhZZVg0ZVdFXy1qaUQ0R3M2a1ZYRFlWM2VnakVWYUE3Qk9lQ2pxMzdfYmdvd2hrZ2JFNm9sclpQS3pxeHk3MUdtblJDYzNkWXpRbm9OWG9tTTU0NkVablkxa0U3U1hqeVE3cjVlcDlYaHY3NXBDdU1MZnZxRGozM2J4VXd0Zk1kWUxKd2thZ1E?oc=5",
+      "updatedAt": "39m ago",
+      "source": "NDTV",
+      "timestamp": 1798869406000
+    },
+    {
+      "id": "rss_2_2_1798871740141",
+      "title": "Kuwait Says It Is Under Attack - WSJ",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMiswFBVV95cUxORUF4WmF5TDlfZzc5cWlIQmE4MTBVa3FMOU9pbk1xU0Qta2tYcGl3Q2NGVmQtcXRWb2lOZGlWX1l2dVQxTVF5cmNSQzdwOTUwcUNEOUVyQ2djeUdiSjdDSUZMejhVZXVjWEhyelBFcER6bWRzOXRFUV",
+      "category": "WORLD NEWS",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxORUF4WmF5TDlfZzc5cWlIQmE4MTBVa3FMOU9pbk1xU0Qta2tYcGl3Q2NGVmQtcXRWb2lOZGlWX1l2dVQxTVF5cmNSQzdwOTUwcUNEOUVyQ2djeUdiSjdDSUZMejhVZXVjWEhyelBFcER6bWRzOXRFUVRFaGtCSzg1Um5jeWdwbkRXcHJfUFhtWVdJMkY5X3JWOHRGOUZoNWNtNG9uU0N1VXhtTzVLMjNPai1qZw?oc=5",
+      "updatedAt": "7h ago",
+      "source": "WSJ",
+      "timestamp": 1798845540000
+    },
+    {
+      "id": "rss_2_3_1798871740141",
+      "title": "Saudi Arabia says it intercepts five missiles launched from Iran, reserves right to respond - Reuters",
+      "description": "<a href=\"https://news.google.com/rss/articles/CBMixwFBVV95cUxPRlNQSWt6clZrMFlFSl9yQUZsRmU3VGtrRV9TNDljcUlQT0pxZS1ZczV0UFJ1LVV6UVVXeUFWUGZ0OGxmQWJBdzEtWHgwZjhvQ29uaHdmV2RmVmZ5Q2dqMklOQk1qVHAxQ09SNnY4SzRWWkFqYlRWa09VRzlsLV",
+      "category": "WORLD NEWS",
+      "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPRlNQSWt6clZrMFlFSl9yQUZsRmU3VGtrRV9TNDljcUlQT0pxZS1ZczV0UFJ1LVV6UVVXeUFWUGZ0OGxmQWJBdzEtWHgwZjhvQ29uaHdmV2RmVmZ5Q2dqMklOQk1qVHAxQ09SNnY4SzRWWkFqYlRWa09VRzlsLVg5THVKQ3NST19VRk44Qks2Y1E1Y1EwX3Z5WHI5WjRqTkd5QWg2N2wxcDc2d01jcnNnRVF1M2tlVldPRW9jQTRYaVpFTER1eEtv?oc=5",
+      "updatedAt": "4h ago",
+      "source": "Reuters",
+      "timestamp": 1798858895000
+    },
+    {
+      "id": "rss_2_4_1798871740141",
+      "title": "Iran's Former Nuclear Negotiator Saeed Jalili Killed Along With Wife And Son In US-Israeli Strikes - News18",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMi1wFBVV95cUxQZF91Vjg4b1dvLTh0X1NEQ2xLSkZFcUQ5TGpSdjM0cUl0OVJid0VZYTI5alpJaktzN0V4YzQwM2hYdEhfUFptZWdaVlZXT193aGFLQWpUblVwVW5mY1ZWOXQ4Z0JIZjFlU05zR1dBemlOSGhZOUU1dm",
+      "category": "WORLD NEWS",
+      "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQZF91Vjg4b1dvLTh0X1NEQ2xLSkZFcUQ5TGpSdjM0cUl0OVJid0VZYTI5alpJaktzN0V4YzQwM2hYdEhfUFptZWdaVlZXT193aGFLQWpUblVwVW5mY1ZWOXQ4Z0JIZjFlU05zR1dBemlOSGhZOUU1dmNsZnZJNVNTN3JQX3pHQXl0V1Q5SnRnZTEwS01jUF8yaDNjVmg3X2drX3NOS3ZpY2pSbEZJc2tsNGVhTEF5b3NlaTk3WEFqVzc3bTc3Y2tLaGdzOGtXX2MzdUI1Zk5QSdIB3AFBVV95cUxOQ01kS2lDOE91WGUwSERGVG9vQldfNUJlNXR2NUdHb2RUVjY5ZjVVSDd3WXNtMHdiMXAxcDFUTVpPVzdzd28yRjloRWViclE2S05GakI0RkEwWDd1d3cwd1YyQ3VHczNtaGNkZGE2ZHlTRWFXMDU4MEJKNHNkY2lGRGVEeXpLTHo0OGtTME9OTmNoN0NxdWhFaHRnb0pnUnlLWVpSNHJLb1NpeFlkME1KNFFUOFVkSER6ejB6M3J5MzE0MlQxQ2Q1UEoyTHc0VlV1YWJzcjZ5TEladmtG?oc=5",
+      "updatedAt": "4h ago",
+      "source": "News18",
+      "timestamp": 1798856406000
+    },
+    {
+      "id": "rss_2_5_1798871740141",
+      "title": "US warns against travel to five Middle East nations - The Siasat Daily",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMiiwFBVV95cUxOS1RNTklvdUNENWdVRjllZENBakJMU0VKZHRhc3RSYml4UG96V3MyVTZxME15MVc5Yzg3YmllcWcwaldlbUZvYWt2c01TSjZJT3dGN3dKVDR4Sk9aZU9LQnBId1F6WDJmenB1Y2ZicHdfN0NveGNrcW",
+      "category": "WORLD NEWS",
+      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxOS1RNTklvdUNENWdVRjllZENBakJMU0VKZHRhc3RSYml4UG96V3MyVTZxME15MVc5Yzg3YmllcWcwaldlbUZvYWt2c01TSjZJT3dGN3dKVDR4Sk9aZU9LQnBId1F6WDJmenB1Y2ZicHdfN0NveGNrcWhwdmZGbFl4eFlRb054aTlqTmdJ?oc=5",
+      "updatedAt": "4h ago",
+      "source": "The Siasat Daily",
+      "timestamp": 1798855777000
+    },
+    {
+      "id": "rss_3_0_1798871740141",
+      "title": "What we know about US and Israel's latest strikes on Iran",
+      "description": "US says it dropped the 'Mother of All Bombs' on Iran, reported to be their most powerful non-nuclear munition.",
+      "category": "WORLD NEWS",
+      "url": "https://www.bbc.co.uk/news/articles/ck9ddqxx042do?at_medium=RSS&at_campaign=rss",
+      "updatedAt": "14m ago",
+      "source": "BBC World",
+      "timestamp": 1798870896000
+    },
+    {
+      "id": "rss_3_1_1798871740141",
+      "title": "Analysis: Trump reignites Iran war and readies for fight with Congress",
+      "description": "The president has launched major military actions in Cuba and Iran just days before Democrats take control of Congress, writes Anthony Zurcher.",
+      "category": "WORLD NEWS",
+      "url": "https://www.bbc.co.uk/news/articles/cmkggry0lkxgo?at_medium=RSS&at_campaign=rss",
+      "updatedAt": "3h ago",
+      "source": "BBC World",
+      "timestamp": 1798860533000
+    },
+    {
+      "id": "rss_3_2_1798871740141",
+      "title": "Inside Havana shipyard targeted by US strikes",
+      "description": "BBC correspondent Will Grant sees inside the destroyed Cuban military facility and naval shipyard, days after a US strike.",
+      "category": "WORLD NEWS",
+      "url": "https://www.bbc.co.uk/news/videos/c6pww7z5782ko?at_medium=RSS&at_campaign=rss",
+      "updatedAt": "13h ago",
+      "source": "BBC World",
+      "timestamp": 1798823558000
+    },
+    {
+      "id": "rss_3_3_1798871740141",
+      "title": "Cuba says drones targeted in US strikes were for 'defensive' use",
+      "description": "The head of the military complex said it housed up to 30 aerial and 50 naval drones, none of which were intended for offensive use.",
+      "category": "WORLD NEWS",
+      "url": "https://www.bbc.co.uk/news/articles/c94ggked2rzjo?at_medium=RSS&at_campaign=rss",
+      "updatedAt": "12h ago",
+      "source": "BBC World",
+      "timestamp": 1798827482000
+    },
+    {
+      "id": "rss_3_4_1798871740141",
+      "title": "Israeli attacks kill 20 Palestinians in Gaza, medics and witnesses say",
+      "description": "There have been near daily attacks since Israeli Prime Minister Gadi Eisenkot took office vowing to end Hamas rule.",
+      "category": "WORLD NEWS",
+      "url": "https://www.bbc.co.uk/news/articles/cmzxx0gyj8k0o?at_medium=RSS&at_campaign=rss",
+      "updatedAt": "8h ago",
+      "source": "BBC World",
+      "timestamp": 1798842053000
+    },
+    {
+      "id": "rss_3_5_1798871740141",
+      "title": "'Every step we take is a victory': One year on from deadly Swiss ski resort fire",
+      "description": "As Crans-Montana remembers the 41 people killed, those left with life-changing injuries are still rebuilding their lives.",
+      "category": "WORLD NEWS",
+      "url": "https://www.bbc.co.uk/news/articles/cmy44k8v3pk1o?at_medium=RSS&at_campaign=rss",
+      "updatedAt": "15h ago",
+      "source": "BBC World",
+      "timestamp": 1798816906000
+    },
+    {
+      "id": "rss_4_0_1798871740141",
+      "title": "Up to 350 million iPhones at risk as hackers work to exploit iOS flaws - Business Standard",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMixgFBVV95cUxNOEdfeGFScFlZc0xfb09SZ2d5Vm1tTEktVVlSa1Bfb185UnVJank5ODY3ZlI2dzJCUEozSHVVSEVISVdoUzkwMXJkcEhYQnhLakFHc00ySWRrVENmYVFmWW01Z1VpZ0p4M3cxQkNxNEtBV3gwUlRWbl",
+      "category": "AI & TECH",
+      "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNOEdfeGFScFlZc0xfb09SZ2d5Vm1tTEktVVlSa1Bfb185UnVJank5ODY3ZlI2dzJCUEozSHVVSEVISVdoUzkwMXJkcEhYQnhLakFHc00ySWRrVENmYVFmWW01Z1VpZ0p4M3cxQkNxNEtBV3gwUlRWblc1LTc4R191RktxM0pUTU5QUWxpMVFHZnRQVHRkVGFVdVRmU3h0YkNIUngzUnBNWjU0bG9JeEpDM0EwRWtoTnpjRHViRUNxdHR3NEtsMEHSAcsBQVVfeXFMTVU5bGU3NklwZlhEZTREWFpZMDZSdzNQSzZYUjByQTRQRy0yWTg5bWtBaFR5bm53R0NHQXZSckJnNHJRZEZscmRnb0xKaVh1LU1BSGdQSjd0WUdvX01sd19wT19DbDd2SVcycm5UTldjZjZXVHZ1T1ZTc1JWelRLWVA0el9zRUpJYkFBZU85ZkdKZnNkN2xGd3hGUjJVOTNZTFpRRk5oRW1ONkJ4YWp4eHdtU3lnZGg2NjJYZTR3UkdNQjRQWmpiTEpKNzQ?oc=5",
+      "updatedAt": "Jan 1, 2027",
+      "source": "Business Standard",
+      "timestamp": 1798785311000
+    },
+    {
+      "id": "rss_4_1_1798871740141",
+      "title": "New year, brighter kitchen — these colorful, design-led appliances are the easiest way to shake off the January gloom without a full remodel - Yahoo",
+      "description": "<a href=\"https://news.google.com/rss/articles/CBMiqwFBVV95cUxQTUpnaDV4UHM0azZDYjdQQXZzZ0VUcGRzcXhmWDFyVmRuekZHdmxmUm9MV0pVdkJMVXlEcFpoTHF6NThueW5wdmhVcE9hbVlJZ1JsVExGUFJ2RWlNNnItelNPUGl5cmhCX2JHc0FfbzVCWWJQdnNPZ1BrdWxPbk",
+      "category": "AI & TECH",
+      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQTUpnaDV4UHM0azZDYjdQQXZzZ0VUcGRzcXhmWDFyVmRuekZHdmxmUm9MV0pVdkJMVXlEcFpoTHF6NThueW5wdmhVcE9hbVlJZ1JsVExGUFJ2RWlNNnItelNPUGl5cmhCX2JHc0FfbzVCWWJQdnNPZ1BrdWxPbkRNVDBDVXNQTzcyN04yc0JTc0ZsanNPZTBEel9scFZKeDF2V0dmcmJKNGtWc00?oc=5",
+      "updatedAt": "6h ago",
+      "source": "Yahoo",
+      "timestamp": 1798851600000
+    },
+    {
+      "id": "rss_4_2_1798871740141",
+      "title": "Android Circuit: Galaxy S27 Ultra Leaks, Firefox Browser’s Success, Google Removes Gemini AI Features - Forbes",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMi2gFBVV95cUxON09Dai1NTFhwLXpCX0FDVTAtMm9lRVhlSF9jSEY5TkxDNzExSGhtMzhVU3licnpwSE1BQnQ1U0oxZzd2SFhqX2VYcDQ4YjVpX0NXc3hpZjdOc0JHY2w4TWM2SEgwWTFWVDY0NzNBU09UZ0tHT1g3b1",
+      "category": "AI & TECH",
+      "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxON09Dai1NTFhwLXpCX0FDVTAtMm9lRVhlSF9jSEY5TkxDNzExSGhtMzhVU3licnpwSE1BQnQ1U0oxZzd2SFhqX2VYcDQ4YjVpX0NXc3hpZjdOc0JHY2w4TWM2SEgwWTFWVDY0NzNBU09UZ0tHT1g3b1k2Y1RxYmFsZW0xYVI0bVVQeU5zaC1ZUXJESEFGOE1oTkJWYnp4SU9yY1NGd2ZJYjRQU3BCNVlEYVR0ZWZxaV9waTZRaklHZVVaa1VxbUhNYlg0VU85VnVQcEZRZGV6ODJRQQ?oc=5",
+      "updatedAt": "7h ago",
+      "source": "Forbes",
+      "timestamp": 1798845300000
+    },
+    {
+      "id": "rss_4_3_1798871740141",
+      "title": "Playing XI - VID vs CGR 1st quarter final | Vijay Hazare Trophy Squad - Cricinfo",
+      "description": "<a href=\"https://news.google.com/rss/articles/CBMi0AFBVV95cUxORWtwVWI3SllUS1h0UVVtbDVyRFJXQjR5bUpXVjRIUkt4Sy1ibTdvMWdJcWpqVDIzS0FOTV84QmJVeEpTdVRSQ0xsS0Njc0pLNWhUOVRINzBoSGs0RG5yYlZ5VlVmY0xha0JHbnI3OVNvMGNPUmpZQzZUYnU5X0",
+      "category": "AI & TECH",
+      "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxORWtwVWI3SllUS1h0UVVtbDVyRFJXQjR5bUpXVjRIUkt4Sy1ibTdvMWdJcWpqVDIzS0FOTV84QmJVeEpTdVRSQ0xsS0Njc0pLNWhUOVRINzBoSGs0RG5yYlZ5VlVmY0xha0JHbnI3OVNvMGNPUmpZQzZUYnU5X0haRTluNUE2RmdBalBINDNTT2ZaVVFnSm9nYTQ4R01CRzNuNFBYelJ2NG54MzVXbHhZZmdXblo5SU1rTjk3Slk0QXh0QUVLUjI4YmoyLUxBWTQy?oc=5",
+      "updatedAt": "14h ago",
+      "source": "Cricinfo",
+      "timestamp": 1798819873000
+    },
+    {
+      "id": "rss_4_4_1798871740141",
+      "title": "STLA 2.64SPLOPENV - Euronext Markets: Real-time Stock Market Data | live",
+      "description": "<a href=\"https://news.google.com/rss/articles/CBMif0FVX3lxTFBXTWZSNjZDSlg0a3d3N1o2VG9pbktvTTZCNkk4Y29XVDA1MlgzWlh6em40ZzlHME1uVmRXNGVpM2JraDhLN1R1UkRTSS1aOWpEbVhhbkdXY3BFQlNnUU5FWUR4Mm5pWGF2NjYtX2M3Y0FWUEpQcDh4NmhIbG9EZG",
+      "category": "AI & TECH",
+      "url": "https://news.google.com/rss/articles/CBMif0FVX3lxTFBXTWZSNjZDSlg0a3d3N1o2VG9pbktvTTZCNkk4Y29XVDA1MlgzWlh6em40ZzlHME1uVmRXNGVpM2JraDhLN1R1UkRTSS1aOWpEbVhhbkdXY3BFQlNnUU5FWUR4Mm5pWGF2NjYtX2M3Y0FWUEpQcDh4NmhIbG9EZGc?oc=5",
+      "updatedAt": "Dec 26, 2026",
+      "source": "Euronext Markets: Real-time Stock Market Data | live",
+      "timestamp": 1798320490000
+    },
+    {
+      "id": "rss_4_5_1798871740141",
+      "title": "Ram Madhav: In 2027, the AI singularity is upon us - The Indian Express",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMirAFBVV95cUxQRjRYejc0dDUtNllSMEp3dm5ON0FiVWFBRXp3Y3dUYnVoUVlfcTFBYkZNZmZib2ZrZi02Y2lUVEd1dU9ySzVWakJBYk9kZVZIcUd1NE94THBjX2VsSllWS0k2akN6OGt2clA4NDN0T3ZBSi01dGZfY0",
+      "category": "AI & TECH",
+      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQRjRYejc0dDUtNllSMEp3dm5ON0FiVWFBRXp3Y3dUYnVoUVlfcTFBYkZNZmZib2ZrZi02Y2lUVEd1dU9ySzVWakJBYk9kZVZIcUd1NE94THBjX2VsSllWS0k2akN6OGt2clA4NDN0T3ZBSi01dGZfY01rVy1IU0g1aVpIbXVIMXdOZjZyUGIwWDJlUHNMeHgxQ09hMWNhbm1vcUdMX0I4dXZWTXZM0gGzAUFVX3lxTE50cVJxNjlnUUxTM1NUekVhR0FobjdhV1VJVXAzS3pxWDRLUlRMd1d0SzlsSFM3Z0lKcDZUdFVoNU9Ja0Zkbjc0cXByN0ZiQTJXbHBLX2xaUmtfWGVvNngtVUlWT1kzcEhjbDBJT1pSaEY1U1lQODlWaE1DdC1QZVdSenlyNnk3aXhFdHBUZDZvOGdOSHV5MjBKMzMzZV9lYTJBSFFPbmZCVW9jV0I5TzkxeGt3?oc=5",
+      "updatedAt": "17h ago",
+      "source": "The Indian Express",
+      "timestamp": 1798812003000
+    },
+    {
+      "id": "rss_5_0_1798871740141",
+      "title": "RBI to issue ₹10 and ₹20 denomination notes with enhanced security features - The Hindu",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMi0AFBVV95cUxNQUt5dE8tSU8yV1dRdWh2ODk2ek9MRVRPbGdDRE5PM09jbkZCcTVFM0piOTdlTzdWeElIQ0s4X01FUTB1Z2puQTVLamhXaGVaODU2OUhYTDdaQktQVkNFdmwxZXAxZ2R2ZWlVX0VobUs2UGQ5S0gyMk",
+      "category": "BUSINESS",
+      "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNQUt5dE8tSU8yV1dRdWh2ODk2ek9MRVRPbGdDRE5PM09jbkZCcTVFM0piOTdlTzdWeElIQ0s4X01FUTB1Z2puQTVLamhXaGVaODU2OUhYTDdaQktQVkNFdmwxZXAxZ2R2ZWlVX0VobUs2UGQ5S0gyMktYdDVxeDBlYl9LLXZBRzBHUmltNHpkVDZNcU16VDBfVVQ5U2UzU1FmeFJveGJzVnNmZ2VMY0hMbk12S2RBMXRiTGdvNnJyYkxSeWhhekd1NWdsWUNzN0Z50gHXAUFVX3lxTE9kT24yQ1J0ZU5KU2NONmhxSTh6V0o3SVByRVhJNWxaWWdiTnhvenVDb3VyTjVQaGVNU0NLa2ptLWpVcXUybndLNTEwRTZWOVFPSm5UaGFUWGVnWU5RTU1SY2dwN2tjcEJiRlo0NU9vby0zcHlEblNvT0E1dzRVNE03N1BXd0FHOF9HTk1ieUxvbXhuS2VVODlrbkNJb055ZDJpbzk5Ul9EM09kdUF6bW1OYnpNaklLVTVsQVhyOUNIaWJJRFNpcm9tbW1FV0NoeDl6S1NPNWo0?oc=5",
+      "updatedAt": "20h ago",
+      "source": "The Hindu",
+      "timestamp": 1798800831000
+    },
+    {
+      "id": "rss_5_1_1798871740141",
+      "title": "India's Maruti Suzuki says dealer inventory at just one day amid fire incident at supplier - Reuters",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMiwAFBVV95cUxOdWRmMk82QU5aOUdmYndvbnRGREtmTU55R0s2RUFQOEs0bHo4MjBHQy1VaVZwaDR0LTF0UHV4d0JMOU1SWnJrQXdZcHl6elQxeGJPNkRFQWN4Y3R2dUZ2bzVfQTNBSGI1bUllVnV2UjlIOGswLXJhTU",
+      "category": "BUSINESS",
+      "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxOdWRmMk82QU5aOUdmYndvbnRGREtmTU55R0s2RUFQOEs0bHo4MjBHQy1VaVZwaDR0LTF0UHV4d0JMOU1SWnJrQXdZcHl6elQxeGJPNkRFQWN4Y3R2dUZ2bzVfQTNBSGI1bUllVnV2UjlIOGswLXJhTUZFRTdwSk1MbDM1X3FIcmlkdEZCOVpFcDh5dEpJaWdVdkNncDNZYk5RMkl3ZjFEcHlEVG1NWEpiTnpBSHBwOWV2SXpwSjI2M00?oc=5",
+      "updatedAt": "19h ago",
+      "source": "Reuters",
+      "timestamp": 1798803453000
+    },
+    {
+      "id": "rss_5_2_1798871740141",
+      "title": "BYD ends 2026 as Brazil's fourth-largest automaker, nearly doubling market share - Reuters",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMi2AFBVV95cUxQRDlvZnFxR09FbWplMjFmTnRlQ3daV1Z4Wml5c0xZTkRHNXJZWnJmZEh5NnZhSWxHRnJQTmFXc0JNTTBjSWZBS3ZTR2NvRXpXblpZSjdFRWNBVTk0TmxSYzRHT011YnM0cW1aLS1Cb2U0YlBESnltZH",
+      "category": "BUSINESS",
+      "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxQRDlvZnFxR09FbWplMjFmTnRlQ3daV1Z4Wml5c0xZTkRHNXJZWnJmZEh5NnZhSWxHRnJQTmFXc0JNTTBjSWZBS3ZTR2NvRXpXblpZSjdFRWNBVTk0TmxSYzRHT011YnM0cW1aLS1Cb2U0YlBESnltZHAxcnVjMzJTS2p2Q1NSc2YxUEljUzhMT2UtallJbk9tZW9xTTFiS1BaTTc2b0Z4X2RaNkZvdFpUT2lDdGxqVWZwOExZZTJxV1h1djdLOG5hRzhOeXFULURDbHRBSWJ6Sk8?oc=5",
+      "updatedAt": "14h ago",
+      "source": "Reuters",
+      "timestamp": 1798821535000
+    },
+    {
+      "id": "rss_5_3_1798871740141",
+      "title": "Gross GST collections grew 24% to ₹2.16 lakh crore in December - The Hindu",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMilgFBVV95cUxNWFJvTVh5dHY5NEJqbzdVUU5SODdlUkZIeWIwSEZ6dEFtdlo0cUExZFVrSGgxc1JhM3cwOHhxREdYSkpwWDR3YmdZb1VmZ250WjdOcUhEUW01aUNfa21mUTJVVkxWTWc4N3ZIUHlrWnZwLWFrQWtqTn",
+      "category": "BUSINESS",
+      "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNWFJvTVh5dHY5NEJqbzdVUU5SODdlUkZIeWIwSEZ6dEFtdlo0cUExZFVrSGgxc1JhM3cwOHhxREdYSkpwWDR3YmdZb1VmZ250WjdOcUhEUW01aUNfa21mUTJVVkxWTWc4N3ZIUHlrWnZwLWFrQWtqTnpYa1dMZWhQaC1mU2ZMVmRsZEtDZExEeE9EdGNoS1HSAZwBQVVfeXFMTjBBTDE3ZG5WcW93NXpKbjlsM1RZV1pmN1pfWG5mTVo5d3dYVU95RzdWd2FzeHZNLTB5UUp6My1oMTRIbXNFMERtTmFMNjVLOW52VG5ILURJSmttb3lkaVcyejVBVWFvR2JZaXZLU19sV251OS1sMU4tWkdsQmxvV2dmc2FoRTA5bXZNdnZqSC1vOF8wZ3dFOFRycDdw?oc=5",
+      "updatedAt": "23h ago",
+      "source": "The Hindu",
+      "timestamp": 1798788932000
+    },
+    {
+      "id": "rss_5_4_1798871740141",
+      "title": "SEBI removes additional disclosure framework for FPIs, eases compliance requirements - Moneycontrol.com",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMi4gFBVV95cUxOV0Qwc2w0dEtXVXJqZVRQbU1HZDRRaTZWUlpMQUs3bUx1eE9qN3FJTW1xVVQxUmRXNGxTRWw2RDRTS0lLaVByXzVyNG5sanVxUTRpQ1VmcVNiajlVRWhTYmlUM3BTVmNROWxvQ2Z2eDhHUHgtZ3oxVV",
+      "category": "BUSINESS",
+      "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxOV0Qwc2w0dEtXVXJqZVRQbU1HZDRRaTZWUlpMQUs3bUx1eE9qN3FJTW1xVVQxUmRXNGxTRWw2RDRTS0lLaVByXzVyNG5sanVxUTRpQ1VmcVNiajlVRWhTYmlUM3BTVmNROWxvQ2Z2eDhHUHgtZ3oxVVRvNHBYcnNlQzJib2RBVzJXNVplMGxiQlR3elJ0TmhLQ3dRaC1tY2hPNmtxazJpb1g0dDBiNngyWUNDSktSbnJKRG5CS3VBMXRobVdqN3Z1WDNZSmYyR2RNTEhuMnB1ZlJ1Vk9VTnhVeFVn0gHnAUFVX3lxTE01dDE2U2VWQlJGak5FZ0l0aHpKbFZVcjBVTjBXTmFmaXp5X01weF9kaU9hS2kySFRmbnFoNHMxSjFpVmN2MV8wSmNUVlA5cGlzYlB3S3JXZjlaclZtS2w5RTFwT0RsM1Etb1lFTS10OFpRcG5FaTdyX2hTWmdqX05xM0pGUVl2RENNbEdNVktwdTROMk5PRy1FcXVTZHVqeV9mdkxxcTVMZDVwZjRQeUlUb214ZXNkcFFYWndkMGVWRUV1N3BjNVhKTTFNbEd5aTJpX2Q1TFpjd1VSdEpHeC1jMGl4QXhjdw?oc=5",
+      "updatedAt": "16h ago",
+      "source": "Moneycontrol.com",
+      "timestamp": 1798813544000
+    },
+    {
+      "id": "rss_5_5_1798871740141",
+      "title": "India's SpiceJet delays overdue June-quarter results amid funding crisis - Reuters",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMiuwFBVV95cUxOZUQ0blVsSEM4bVdGV1ZSODAzbWdXd0tOZDloYUFqQTFiNlJJa3hIQm4wM01ja19ZOW4yTnFIUi1ITTlUaVh6THNTNGJaRnU5dTViN2w4em9Ydk1VN3NpTjBxdWJoSjNRRGIzUVlDMW90cEJzVlR3bF",
+      "category": "BUSINESS",
+      "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOZUQ0blVsSEM4bVdGV1ZSODAzbWdXd0tOZDloYUFqQTFiNlJJa3hIQm4wM01ja19ZOW4yTnFIUi1ITTlUaVh6THNTNGJaRnU5dTViN2w4em9Ydk1VN3NpTjBxdWJoSjNRRGIzUVlDMW90cEJzVlR3bFRZMGg1WmhQZmlKODhYc1hmb3FyYnpiLVBVWGl1dVpsVHlOc0s3Qk9KTXFTZ1Z0N2psenlSNUdoa1dQMFRuNENiYVV3?oc=5",
+      "updatedAt": "Dec 31, 2026",
+      "source": "Reuters",
+      "timestamp": 1798749814000
+    },
+    {
+      "id": "rss_6_0_1798871740141",
+      "title": "Astronaut's Space Selfie During ISS Pump Repair - Fstoppers",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMiqwFBVV95cUxQQ0tQNUp2RDBXdlM5cW8zdXFfbERTQmMxZi03YnpRT3dPVlRTWG1lbmJMNkJjQTN4bjMwSHRqZlFwMHZkcDJUVnVDa1UzUVMwOHAwWEVmWVNyY3F5RE5zRk9na3A0YjRXWTlkdUpCTFFiWjM3anZncm",
+      "category": "SCIENCE",
+      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQQ0tQNUp2RDBXdlM5cW8zdXFfbERTQmMxZi03YnpRT3dPVlRTWG1lbmJMNkJjQTN4bjMwSHRqZlFwMHZkcDJUVnVDa1UzUVMwOHAwWEVmWVNyY3F5RE5zRk9na3A0YjRXWTlkdUpCTFFiWjM3anZncmdPQUVVZWZpSWkwaDlBaFA2ekRkdEh5R0pDc3JIX0ZpY2pvdU5kUko4ZFRfVnR1NXlYVnc?oc=5",
+      "updatedAt": "9h ago",
+      "source": "Fstoppers",
+      "timestamp": 1798839297000
+    },
+    {
+      "id": "rss_6_1_1798871740141",
+      "title": "Earth reaches perihelion just after New Year's, but axial tilt explains Northern Hemisphere winter, @theforwardarc notes - Digg",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMiSEFVX3lxTE00WkFjUEEzVWZOMEZZdllpUkZaQzJLczBnWDR4U3dGa1BHRUFLOEdMMTBuSzlaallQeTMyVXpBOTVOcnZqX3dLdQ?oc=5\" target=\"_blank\">Earth reaches perihelion just after New Y",
+      "category": "SCIENCE",
+      "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE00WkFjUEEzVWZOMEZZdllpUkZaQzJLczBnWDR4U3dGa1BHRUFLOEdMMTBuSzlaallQeTMyVXpBOTVOcnZqX3dLdQ?oc=5",
+      "updatedAt": "Jan 1, 2027",
+      "source": "Digg",
+      "timestamp": 1798780340000
+    },
+    {
+      "id": "rss_6_2_1798871740141",
+      "title": "Milky Way Revealed as Cosmic Honeycomb - Brighter Kashmir",
+      "description": "<a href=\"https://news.google.com/rss/articles/CBMidEFVX3lxTE9vR1J2eHl3cGJGanhQR29DbVI3ejJySlBrQmpiWlhFV1NNdG12clV2Z3BwT2pLd2JEbDdQSWxLM0t2OXBYN21hV2pXODBIREhUZTNST2hraGd4bmVUVDFXN3U5bXVxT1duZWV0al9TeDNNZ3NO?oc=5\" target=",
+      "category": "SCIENCE",
+      "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE9vR1J2eHl3cGJGanhQR29DbVI3ejJySlBrQmpiWlhFV1NNdG12clV2Z3BwT2pLd2JEbDdQSWxLM0t2OXBYN21hV2pXODBIREhUZTNST2hraGd4bmVUVDFXN3U5bXVxT1duZWV0al9TeDNNZ3NO?oc=5",
+      "updatedAt": "5h ago",
+      "source": "Brighter Kashmir",
+      "timestamp": 1798854387000
+    },
+    {
+      "id": "rss_6_3_1798871740141",
+      "title": "Look to the Sky on January 4 for the First Meteor Shower of the Year - Aju Press",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMiWEFVX3lxTE5BX1BiWm44LWFHUzc3U1ZLSFZ1bDQ0X0VJZ0hfbzNaWHBZc2hwd0FFNXk0ZmdpQ2QtN3dvOXktblEwVFVxZkhrNms4Qm5QYW02MExCSXZYdFk?oc=5\" target=\"_blank\">Look to the Sky on J",
+      "category": "SCIENCE",
+      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5BX1BiWm44LWFHUzc3U1ZLSFZ1bDQ0X0VJZ0hfbzNaWHBZc2hwd0FFNXk0ZmdpQ2QtN3dvOXktblEwVFVxZkhrNms4Qm5QYW02MExCSXZYdFk?oc=5",
+      "updatedAt": "6h ago",
+      "source": "Aju Press",
+      "timestamp": 1798849920000
+    },
+    {
+      "id": "rss_6_4_1798871740141",
+      "title": "VOYAGER TURNS 50 AMID NEW SPACE RACE | Hindustan Times Lucknow - newspaper - Magzter",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMipAFBVV95cUxPSFhZcG5qZ3BEMThNWXhXU3ZvZDBFdk5hbXdwLU9oTVNMNHNESHh4T0tCWFBPYVlRaFhNMHdtZXRpdFBYWElpMkljZ0xEX0JiMTRFajFjNXpZajlubGFFU2tsanNRQndTSEhtOTJvSXlwM1c2N1h1bn",
+      "category": "SCIENCE",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxPSFhZcG5qZ3BEMThNWXhXU3ZvZDBFdk5hbXdwLU9oTVNMNHNESHh4T0tCWFBPYVlRaFhNMHdtZXRpdFBYWElpMkljZ0xEX0JiMTRFajFjNXpZajlubGFFU2tsanNRQndTSEhtOTJvSXlwM1c2N1h1bnVhS01ic3Q3aVdXc2x4TENORFljS1J3N0twQ0NEV0NmU0FtaTVFSF8tdlZ5MA?oc=5",
+      "updatedAt": "22h ago",
+      "source": "Magzter",
+      "timestamp": 1798792368000
+    },
+    {
+      "id": "rss_6_5_1798871740141",
+      "title": "Database created to address gaps in tick-borne disease surveillance in India - The Hindu",
+      "description": "<a href=\"https://news.google.com/rss/articles/CBMi0wFBVV95cUxNeENteU5JWkQ4QjdZQVcwMlRSbnhCdXZLUmRhY2RIMDQ1LVBIMGxtU2VmSXVqLWR5OFh4YUVqanZKMllrbXRCQ0k3cm56V1FLZnFpZm5laTI4SmVsQkJMQmoyRjAzRXJEV3NQMUVyWEJmR0k4ZTVHMk1Hakh3SF",
+      "category": "SCIENCE",
+      "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxNeENteU5JWkQ4QjdZQVcwMlRSbnhCdXZLUmRhY2RIMDQ1LVBIMGxtU2VmSXVqLWR5OFh4YUVqanZKMllrbXRCQ0k3cm56V1FLZnFpZm5laTI4SmVsQkJMQmoyRjAzRXJEV3NQMUVyWEJmR0k4ZTVHMk1Hakh3SFFmMnZnalk3TlY1OVllV2U1VUdkRnB2UzJJUTlQdXpsQjJTV0xuN0tKalhyWl9QTmtOdnRKTGRLbzZoTnVLdjYwdVNMYzNqZDR1UmZfaHRaWFJaNEhR0gHaAUFVX3lxTFBZcjFadkRtZVN5d1phTEQ3LTktdVFMSWRzREJHcmRTZVdhdFUzcjlIY2h5TEpWZFo4U3kybUQzNThLbnhtS0FONlM2aVd2blZCTmpuUzVqSGpYMEFHMEpMZGFVLTRMbFJ3cGJwMlNIOTh5WkJVaTNma1ZscjJ4WUU0QUFSMzlGSFh3OFVpaGFpMlFMYXVNQ3dEeU1lU183OFhPX1Vhdjl2T1hlZTl1VnpZYmhFNnFQdzhZZ2UxRDk2UmtqQ3JFMkVLdHJ0YWVRVGdvZnZtVWxRdkNB?oc=5",
+      "updatedAt": "Jan 1, 2027",
+      "source": "The Hindu",
+      "timestamp": 1798763400000
+    },
+    {
+      "id": "rss_7_0_1798871740141",
+      "title": "BCCI wants Rohit Sharma, Virat Kohli in leadership group to steady dressing room ahead of World Cup - The Times of India",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMijAJBVV95cUxQRmpJYVlJWHpQaXpaSzJSYkdrWDV6bXBPTGZxa0hwUmlJVU5ITWt6dFZvWmdWRVQwOHVwdldaMjNDTUJkZ3lpRnV2MkducGxGeTlQd2xqYU9wOVdMOUVySWpfTjFMZ1ZubldmakZ2SGRSUXlJTjRwVT",
+      "category": "SPORTS",
+      "url": "https://news.google.com/rss/articles/CBMijAJBVV95cUxQRmpJYVlJWHpQaXpaSzJSYkdrWDV6bXBPTGZxa0hwUmlJVU5ITWt6dFZvWmdWRVQwOHVwdldaMjNDTUJkZ3lpRnV2MkducGxGeTlQd2xqYU9wOVdMOUVySWpfTjFMZ1ZubldmakZ2SGRSUXlJTjRwVTNrel9ObGpsWDhMX2RhMXRRSTlubWo1SmtlcEdad09tTDdEdWV3WmF2bThIMkRiNllqRUJJbFY5WVFScHdJSDF4a1FSWVVibWNETWpWejhXU0thTXQwRUJmcjRWM01SUWlKQlhSb05ZZml4WmJabU9Ja3VPdlRoTF95RVpJMWR3d1hVdlRSVGhWclRSMWR5VXg2Umlm?oc=5",
+      "updatedAt": "4h ago",
+      "source": "The Times of India",
+      "timestamp": 1798858020000
+    },
+    {
+      "id": "rss_7_1_1798871740141",
+      "title": "Be a friend, not Hitler: Shami takes brutal swipe at Gambhir's coaching style - India Today",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMi0AFBVV95cUxNbnFtNUhqck5tbUVKX0tna0lPa2JKVmhweUFPTFNhZkw1U0QxWEN6eThHSnlLb1RvckVEdEY3SFdrbHZiWWt5M1lCNHI2RFl2YmphQzNiOHpBT2oxRkRSbHFJX3k1LVRlMmFYNzZpSW9yTWN6MUpMZH",
+      "category": "SPORTS",
+      "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNbnFtNUhqck5tbUVKX0tna0lPa2JKVmhweUFPTFNhZkw1U0QxWEN6eThHSnlLb1RvckVEdEY3SFdrbHZiWWt5M1lCNHI2RFl2YmphQzNiOHpBT2oxRkRSbHFJX3k1LVRlMmFYNzZpSW9yTWN6MUpMZHVRaHctMks2dVlqclRLY25DUVJZUHgwVkpveHFKV2dzNmpKTUxocXlRS3NHd0Q4Tm85VEFxVlZBZjBWeVZ3eTVCd0FuWjZtWDlFcG5ZeTdibGZVU2F1SVJT0gHWAUFVX3lxTE9oSXVRNDN6SmVPNEpkY3o5ekpKTGlTYkRtWE1nZ0sxM3N1bl9QYVBWQ29WY1l2NmFaZE4xZkpJcG5iVmI4cFl5Q3dpWEZoMGp1Zko2RHNtQVNlRWlqR2JuRTduMVZtOGNnT2J1OXhZNXVjZzBfX28wd1ZwMktYOVJEZ2VsQnFuZUNGS1JQZ09XX2tIdUdxeXhBTXgyWFFxQmxwdlNrNHBMUFJvTGRLNFpzaFdBVWtzWWx1OGxDWEFBUGt5ODlEOVN0NVc1d1BHeGRuUDNEcWc?oc=5",
+      "updatedAt": "20h ago",
+      "source": "India Today",
+      "timestamp": 1798799752000
+    },
+    {
+      "id": "rss_7_2_1798871740141",
+      "title": "Live Cricket Score, Schedule, Latest News, Stats & Videos - Cricbuzz",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMiiwFBVV95cUxQNUZiS1dmZkdLZ1NBNDZnTWlLZExSbFN3VGk5Y3VWN2p3TFQxdEVCUmRLNFdHN2xRRG5POExyNzRhb2RDczZiU1NkMVBRMWdfZWpvTnRsb3pKUVotTTBMZkJLcVduc0hoWmtvVUd4YzE2Xzh6Y3NDX1",
+      "category": "SPORTS",
+      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxQNUZiS1dmZkdLZ1NBNDZnTWlLZExSbFN3VGk5Y3VWN2p3TFQxdEVCUmRLNFdHN2xRRG5POExyNzRhb2RDczZiU1NkMVBRMWdfZWpvTnRsb3pKUVotTTBMZkJLcVduc0hoWmtvVUd4YzE2Xzh6Y3NDX1hMUHljVENJRko0SU11UTRVME9n?oc=5",
+      "updatedAt": "16m ago",
+      "source": "Cricbuzz",
+      "timestamp": 1798870803000
+    },
+    {
+      "id": "rss_7_3_1798871740141",
+      "title": "'No longer bedridden': Rare update on Michael Schumacher's health emerges 13 years after skiing accident - The Times of India",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMilwJBVV95cUxPeWh4QVRiQXJrSU04TWdIRzdZdzZVSHpINzBhT00zY1Y3TXR5TDFGNy1oVURrREp5UXJvdXlaT0tkcXpiNk9IS0dPTXY1NHZmUjNWbnpndF9YSWdjMXVOdXJIa0V5WXc4TGZJQVFsRzFOOU5RYTVjaX",
+      "category": "SPORTS",
+      "url": "https://news.google.com/rss/articles/CBMilwJBVV95cUxPeWh4QVRiQXJrSU04TWdIRzdZdzZVSHpINzBhT00zY1Y3TXR5TDFGNy1oVURrREp5UXJvdXlaT0tkcXpiNk9IS0dPTXY1NHZmUjNWbnpndF9YSWdjMXVOdXJIa0V5WXc4TGZJQVFsRzFOOU5RYTVjaXZvZ0xxRXg4Wi1kbDduRDVpQnhmUnF5c2R6MjY5eE9QcEpnZ3B4eFVkT1I4cHVSLWxzTDVyOEFUWDZBc1k3OFZkR3BFSmtFR2l2SnVMekp6QjJvRExxZGdPMzlQbWZSaHRrQmxkLWdHYUhQd3l2cnl5SDJkUUV4WDMyeHJpQnBiUDRLN3Z1YzRVTnV3Q19tbkZUcl93dURVSUx3WGJMRjQ?oc=5",
+      "updatedAt": "4h ago",
+      "source": "The Times of India",
+      "timestamp": 1798858320000
+    },
+    {
+      "id": "rss_7_4_1798871740141",
+      "title": "Sports Ministry calls IPL franchises for meeting in New Delhi on January 13 - Cricbuzz",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMivAFBVV95cUxOZHk5OVFTMXpHc0RkcHpDNXJmV2NDOVk2QWlVZ1pTeGVJNFhMQndFdThMYjhUbzk5WDB2b0k1SmtnNTlpUjhRYjBHZGJGemZQN1NnZW5zYXJvcmRPTTc5b2ZFNEJrTVlDc2pEZnpGRVF4eENwZDVVZm",
+      "category": "SPORTS",
+      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOZHk5OVFTMXpHc0RkcHpDNXJmV2NDOVk2QWlVZ1pTeGVJNFhMQndFdThMYjhUbzk5WDB2b0k1SmtnNTlpUjhRYjBHZGJGemZQN1NnZW5zYXJvcmRPTTc5b2ZFNEJrTVlDc2pEZnpGRVF4eENwZDVVZm1MZWtqMklSb2I5dVFQUFhyNkUzbGlZd0RDc0VqaTRvaVlNQlpmVWpCX1hwWDVadU5UM0RpNFlJMk5oWGVqQ3dJN2Z4QQ?oc=5",
+      "updatedAt": "7h ago",
+      "source": "Cricbuzz",
+      "timestamp": 1798847081000
+    },
+    {
+      "id": "rss_7_5_1798871740141",
+      "title": "Kohli Security Breach: Fan Detained After Wife Attacks Cops In Kolkata - Rediff.com",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMivAFBVV95cUxPMUFVVm5xaGZoZF9nVGhTUmpYUVUyQUMwUGhXUUc4VUpVNHJmaHBaM3F0SlNRTFI1MFp4MEN3aHJ6bGdjQ2lYZkVrRWxxTDdmLTZiVGQtZ1czVjB6SzhjbU9ib2E2SGZNc0tzU0R2QUY0a3pySkNYS0",
+      "category": "SPORTS",
+      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPMUFVVm5xaGZoZF9nVGhTUmpYUVUyQUMwUGhXUUc4VUpVNHJmaHBaM3F0SlNRTFI1MFp4MEN3aHJ6bGdjQ2lYZkVrRWxxTDdmLTZiVGQtZ1czVjB6SzhjbU9ib2E2SGZNc0tzU0R2QUY0a3pySkNYS056Z3BXTDAwV29leGRBY0M2dzlLMEZ5Y3lBSGozbHRlS1I2X2M3M3lOa1NjMWlqanpaaHRPWlN6Rk5IVFJIUTVMX1pNZtIBwgFBVV95cUxONG5UOFRuYlROWDZCZWF3M1N1UjdUblBtLTkyNjJwTEs5NkpYdkEyOW1SaFNpUlFkcUl1VC1uZmFYRE9VdDl4b3p5MjZEWG9hdnVEd3NXTkw0VWpzbFMxaTFwS3ViQzZ5VmdMU1JaYWc3MjFLTU9FZ0JzdjZ0dGF2bVdvM3EyclRIcHV3YmZfNjFzNHJGNE53TmRlTmVfa19NQmxNZ1pVMGhTWVJrUWptVVVjeXRTV09pQzlNN1BHaUQ0Zw?oc=5",
+      "updatedAt": "1h ago",
+      "source": "Rediff.com",
+      "timestamp": 1798867982000
+    },
+    {
+      "id": "rss_8_0_1798871740141",
+      "title": "2-Year-Old Girl Dies Days Before Christmas After Coming Down with What Her Family Thought Was a Cold - Yahoo News UK",
+      "description": "<a href=\"https://news.google.com/rss/articles/CBMibkFVX3lxTE91YWJQUjhTR0tMdkpBOHRsNEpQWVhwZW1iT19LVWNZclJmTzlEYnBIVTgySV9qOFV3SGt3T290ZHE5bWNESm5XMThPLTRtejNWa1l6cUtOc1Mwc0o3cnBJcl8ycDlDRkFsZ2VzU2Z3?oc=5\" target=\"_blank\"",
+      "category": "HEALTH",
+      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE91YWJQUjhTR0tMdkpBOHRsNEpQWVhwZW1iT19LVWNZclJmTzlEYnBIVTgySV9qOFV3SGt3T290ZHE5bWNESm5XMThPLTRtejNWa1l6cUtOc1Mwc0o3cnBJcl8ycDlDRkFsZ2VzU2Z3?oc=5",
+      "updatedAt": "6h ago",
+      "source": "Yahoo News UK",
+      "timestamp": 1798848900000
+    },
+    {
+      "id": "rss_8_1_1798871740141",
+      "title": "Measles surges toward 10,000 US cases - AP News",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMimwFBVV95cUxQVEc3LWNHa1kwcmFBUXpvaHdqaXU5SURRb0x6Sk1VOTBaSEw2Qm1mRDVCMTNHOWxuTUZsNndyY3pZX0dPVlNfd0dtako2OTUwRkdFVVh4NERSWUpfSzYza09mWkYwcnF5akctVFZGMEM2M3AyOHBNT3",
+      "category": "HEALTH",
+      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQVEc3LWNHa1kwcmFBUXpvaHdqaXU5SURRb0x6Sk1VOTBaSEw2Qm1mRDVCMTNHOWxuTUZsNndyY3pZX0dPVlNfd0dtako2OTUwRkdFVVh4NERSWUpfSzYza09mWkYwcnF5akctVFZGMEM2M3AyOHBNT3h0WHBXYlVGZ0ppZ1NfT0JMRDkwWDF2OWMtcUhFcmpBZ1RVZw?oc=5",
+      "updatedAt": "Dec 29, 2026",
+      "source": "AP News",
+      "timestamp": 1798582560000
+    },
+    {
+      "id": "rss_8_2_1798871740141",
+      "title": "Super Shot building trust with Amish community as Allen County ranks #1 in measles cases - WANE 15",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMitAFBVV95cUxPZDZGQmozM0MyQi1hSDJvMU9CM3B1TGlGNWMwZ0NfdUFsM21xN0NVT2o2Z2xzYXNpSkRjRXktN3dtVldQdHNaemktUV84eWpUVVdGLTJnc0xOMDFoaWxGRFlwR2N1T0M4NEE3WTFIaDJzVmF5Q0M3YV",
+      "category": "HEALTH",
+      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPZDZGQmozM0MyQi1hSDJvMU9CM3B1TGlGNWMwZ0NfdUFsM21xN0NVT2o2Z2xzYXNpSkRjRXktN3dtVldQdHNaemktUV84eWpUVVdGLTJnc0xOMDFoaWxGRFlwR2N1T0M4NEE3WTFIaDJzVmF5Q0M3YVN2MFE5YzlZa3lfbGFxc3Nnc3ozR0xVSV9iZldEUXlqbUhNenBNNDgzd3RJNkVzSnYydkFYVFhfY25tZk7SAboBQVVfeXFMTlRzNzZXSk9lVzBpQ0tNRU9EczlRMUR3VnpLT21UNDE5aTBnQkthLVd0STV4VWlBUzg1b1FFSFpaZDZvdUhzWW1zN21xN3RXUy1CTmp5a1VaRWVvNHI2RVNpblk1S05ZcVZLN3Nsd2Jfd1c2SVFpRmFhemhrd01KWUJ6eGFGWkZaUzZRU25iUWM1Y29jVDZRRzIzZHdFNXVjQzFtTTh1c003SDMzWFNzWldONmQ2VWM1R3NR?oc=5",
+      "updatedAt": "Dec 31, 2026",
+      "source": "WANE 15",
+      "timestamp": 1798678849000
+    },
+    {
+      "id": "rss_8_3_1798871740141",
+      "title": "Two-thirds of US states reporting high flu activity, CDC data shows - ABC News - Breaking News, Latest News and Videos",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMimgFBVV95cUxQbWRQZDlsbDcyMHhUaHJPN0Y2TTdmSXN4Uk1sRkFQVDhNRWxQbFpGa1drNUhGdlNlSko2RmN5bDNBUGlEeVc4NER4T2JNc2h5S1FJNUNKS21YRE5KaXBkeF96TEhKaUVjSF9mTDRkWXhIZEo5cUJBQT",
+      "category": "HEALTH",
+      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQbWRQZDlsbDcyMHhUaHJPN0Y2TTdmSXN4Uk1sRkFQVDhNRWxQbFpGa1drNUhGdlNlSko2RmN5bDNBUGlEeVc4NER4T2JNc2h5S1FJNUNKS21YRE5KaXBkeF96TEhKaUVjSF9mTDRkWXhIZEo5cUJBQTMtbm83X2VwYnNiN3R4ZGhCRHJOWGxaVVh5X1JzU1FpNGVR0gGfAUFVX3lxTFBVUFB2UlRwTDBnWWJCQUJQcHBVTWlzY1ZYZUJ2QW9ObUNUVDFJUGllZE9iSDduZWN1M2RQS3JvQlBjY0ZkZ1lIUHB6VUphYktEQllIVTlVNjZ6QnRXb01Nc2x0N1NBSjN2N083WFI2MjFjRmg5VkVYZmE4TGNtWHNWSDBBY3AzQVRrM0dJczVUZ0hlUHVULVNFQUNqN2FrVQ?oc=5",
+      "updatedAt": "Dec 30, 2026",
+      "source": "ABC News - Breaking News, Latest News and Videos",
+      "timestamp": 1798648324000
+    },
+    {
+      "id": "rss_8_4_1798871740141",
+      "title": "Over-70s can still build strength with these five simple exercises, according to a personal trainer - Fit&Well",
+      "description": "<a href=\"https://news.google.com/rss/articles/CBMijgFBVV95cUxObFNmLTFhTWhmblM3V016dTcwM2FHZWpoR3REYVdocFNrV00zYVZ4YTk0WTFHbk9VWXRNZ3RHMUZaZVhNTTVBamVZc244VXRsTF9vSkhVZl8xOGlsZ0hpdmZqTEZla3JZZHNGOF9qYW00YlRHM2VtaHRqNGpiOW",
+      "category": "HEALTH",
+      "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxObFNmLTFhTWhmblM3V016dTcwM2FHZWpoR3REYVdocFNrV00zYVZ4YTk0WTFHbk9VWXRNZ3RHMUZaZVhNTTVBamVZc244VXRsTF9vSkhVZl8xOGlsZ0hpdmZqTEZla3JZZHNGOF9qYW00YlRHM2VtaHRqNGpiOWV5cnFfcDBkSjFKY2xqOFJ3?oc=5",
+      "updatedAt": "Jan 1, 2027",
+      "source": "Fit&Well",
+      "timestamp": 1798783200000
+    },
+    {
+      "id": "rss_8_5_1798871740141",
+      "title": "Sick but testing negative for COVID and flu? Doctors explain the ‘mystery virus’ - Cleveland.com",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMivgFBVV95cUxNYW9jcnRfVXhXNDdXUDBNQXBaQWtPTHlZX0haaDVOZmhyT1hiQU5hUnNfU2JTTEVfZTBmSC1mT241TXM4dW4taFpNT2g0NXV6WnNUV195RzRDck5ET2w1Mk9JN2t2TUx2M2tJbmw2VHAtbnlUaEF1Vl",
+      "category": "HEALTH",
+      "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNYW9jcnRfVXhXNDdXUDBNQXBaQWtPTHlZX0haaDVOZmhyT1hiQU5hUnNfU2JTTEVfZTBmSC1mT241TXM4dW4taFpNT2g0NXV6WnNUV195RzRDck5ET2w1Mk9JN2t2TUx2M2tJbmw2VHAtbnlUaEF1Vll4WUM4U3Bid182UHp1SlJ0bU1xME43LW9HM1FNQWpMRlA3aGNQYjY5YTFnamcxcC1nTmtWV2syNTJDMmZhU0UzNHlMN0FB0gHSAUFVX3lxTE5wLU1zMjFnTHJTaVZ6OGpiMlNXdVoxQkZxdjhCQ18tYUwwekctbFFKaHUxeU1FM21HVW9pTzNSV2I4dWdnV1VCYkxBQnZsdnFZajVPMkk3VGtSTnllNHljTmRDTno4QUtoWDRFUEdlMDNwcVB1c3VWaFg5RUVhaFVFQVFKMDZoZ1VvODU4Y2wtZGpIV3N0ZEFkb0pYR3lETW16WWN6MzU2Mm1lV0ZheGltZjc1di0wVVlEeWZyUHk4cEpZVGk3U0R5dGJxNXdkMW9MZw?oc=5",
+      "updatedAt": "Dec 31, 2026",
+      "source": "Cleveland.com",
+      "timestamp": 1798740000000
+    },
+    {
+      "id": "rss_9_0_1798871740141",
+      "title": "King Box Office Day 8: Only 3.24 Crore Away From Surpassing Dunki’s Lifetime Total – 5th Best Opening Week Of 2026! - IMDb",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMiYkFVX3lxTE1XUTA0aEVuWk80c2Jka3NKQ3paY19rcjZMdENWY1B1SHNKUnpkWm9GOGpjREJycHl1al9SNGZvWGx4ZnFhS1ZfVEZnc0ZiUE1QbTBXRWx4Wk1aQlBrYjJVWnpB?oc=5\" target=\"_blank\">King Bo",
+      "category": "ENTERTAINMENT",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1XUTA0aEVuWk80c2Jka3NKQ3paY19rcjZMdENWY1B1SHNKUnpkWm9GOGpjREJycHl1al9SNGZvWGx4ZnFhS1ZfVEZnc0ZiUE1QbTBXRWx4Wk1aQlBrYjJVWnpB?oc=5",
+      "updatedAt": "17h ago",
+      "source": "IMDb",
+      "timestamp": 1798810803000
+    },
+    {
+      "id": "rss_9_1_1798871740141",
+      "title": "Bigg Boss 20's Scout OP confirms his breakup with fiancée Kaashvi Hiranandani; takes responsibility for h - The Times of India",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMiqwJBVV95cUxQb19IbHJkekJHM21RRW4xaW9vbDE0REU2NzlrZXd1VzRORmhYaHlzXzRUTVlBZXYtTkp0bTNpSXlEbVRYRmpFQVhvdGxaTkJMNHhRc0ZJR1VfMnhyV0R0VXFHLTNkaGVrT0QzN1hhX1FwUjEtcHZ0Tz",
+      "category": "ENTERTAINMENT",
+      "url": "https://news.google.com/rss/articles/CBMiqwJBVV95cUxQb19IbHJkekJHM21RRW4xaW9vbDE0REU2NzlrZXd1VzRORmhYaHlzXzRUTVlBZXYtTkp0bTNpSXlEbVRYRmpFQVhvdGxaTkJMNHhRc0ZJR1VfMnhyV0R0VXFHLTNkaGVrT0QzN1hhX1FwUjEtcHZ0TzFCLVRLeWhFSmFsb085c1puZlc5dC0zN041NnQwaHNQZDd2NXRuRU03SWZjWmRQMXkxOEZfdlN3MG40X1JrMjBlaFpVTS1mNXFMcnNlTkVuSjJzazhQSWg5R0FOYmF0Z3d6bUdsUTVPQW9mSnpneWNqSkM1TG8teEJRRVlZSm5jQWNreXoxcEZvcGM1S1hsUzByaUp3dDMzUnk2MUZ0VmQyMjVEOWRKc3VuMk1lU0N3M3MxNNIBsAJBVV95cUxOSU5iQnpPMzcxSkVqVUFFSVF2S0dTUGV3VEhGNURaZHR1OHZvX2dPVHl4VVNfZU42a0RVZENrNDdpc0U1bGFuRFNFTWVQYXBfY09ETjRXY1hGMTNzQzdmeHRDUlRqSm1sWE1wVGpVWWVrLW1rQ2h3Q1psc0I0aHU2UG5USXZlYUFjRHEwWlZtMTFSUFRVcTB0SGRjX2U5ZmVfdlB0WFpkOFoxWVlRamNtYmRscFVqOW15cy1LVU12MVUzOU1WTHc3VDNPMUw5Y05uOFlxSk5HdHJGUGF1VGRmUThLajdROVgxSWFWRVFUYTVWVEFOZDlOaVlvN3Y0Qm9WNmZvWlVGRmFqeU9DYmJ3dGY2a2ZkRW1ld2t0MW1wcW9sdHBYcVQtazFJR1dFamZZ?oc=5",
+      "updatedAt": "11h ago",
+      "source": "The Times of India",
+      "timestamp": 1798831800000
+    },
+    {
+      "id": "rss_9_2_1798871740141",
+      "title": "‘Have you forgotten Pahalgam so soon?’: Manoj Muntashir calls out Bollywood stars over Dubai bash with Pakistani artistes | Bollywood - Hindustan Times",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMiqgJBVV95cUxQQlBnMEhMTlNxcGxDUVRTZ1ZfekI2eW5QWW96dXlXMjRVdDhEbHB0UnZWbUk4STFzZkVSNzdRU1RiWWV3a0N2RkU4dFBNUHpUR1pnRUhLUi04VHZDbnU1XzBTdlBQS0U4U3d1Y2gwRTFxay03c0xGYj",
+      "category": "ENTERTAINMENT",
+      "url": "https://news.google.com/rss/articles/CBMiqgJBVV95cUxQQlBnMEhMTlNxcGxDUVRTZ1ZfekI2eW5QWW96dXlXMjRVdDhEbHB0UnZWbUk4STFzZkVSNzdRU1RiWWV3a0N2RkU4dFBNUHpUR1pnRUhLUi04VHZDbnU1XzBTdlBQS0U4U3d1Y2gwRTFxay03c0xGYjh4UFZDX21Yc09lYjhxTkhaZkhGUnA5Snl4ZDI5M24ycFN1ckpiZnFoOUl4VnVLcTVVa2x2VW5xMUxzdFA0MWdnRGViRTlQcHRIUnJGM01rYnRkU0dIQ0poY0hScXNiVGRIX19HbmR0dFhvQS1nZjF4RmNWeXY5TjU5WDdYT2dNdGR4c045ck5yZExkczNhQVJNQjdWRFVsNHI3dmpSOWFZVGNZRU5TTWhmVnNmNzBkaWVB0gGvAkFVX3lxTFB4YTdycGxVV2NRYi1jMU55eEczcGNOMVZ4S25qM1hnQlF3Q1NQYXR2RWdETUNNSk5WZmktVy1zSG1vWW9tMXlsSndxQUhVakZSNV9xdzRHR05NbEwxYnljTDV6bHJSTG1TZXBJdjAxUmlxQ1FDSDNYeUlvWWxySjZQRXJseHhrZXN4TGRJcldxUjQ5WGE5dWo3bnBLdE1IalQtcXdRLWhSMzFDVkZVdm1nS1pWbURaRk92cEdkalNsZ2hHM1NXaEhXcUllaFUyVmx0SjVnQnZId0YwYUNLbThXRjJVbUNCa1pidjFERG1YODVQdWMzd3dyUUVySE00bWxjVkVpWk1rbW9LVXV5N3R4Wk50OEtMMFlXZkRJaEZqUl9IdkxZcDBITzkxUUpFMA?oc=5",
+      "updatedAt": "18h ago",
+      "source": "Hindustan Times",
+      "timestamp": 1798807337000
+    },
+    {
+      "id": "rss_9_3_1798871740141",
+      "title": "Shah Rukh Khan's Co-Star Slams Ranveer Singh's Acting In Dhurandhar 2: 'He's Not Such A Good Actor Then' - News18",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMi-wFBVV95cUxPNEZWbHVtc3JlZFBuSjB5ZWVHYWlWZkQyN1huX29TU1R3QWZCbzRMREdnb0hlaGxGVFB2YnBDNEl6RjRiUktrdFh5dlBJMVpuUTBvOGNMYmMxcTh5a1FaVHNhejd6OEdWd3ZCLXhaNFgzUVZYeUJDMk",
+      "category": "ENTERTAINMENT",
+      "url": "https://news.google.com/rss/articles/CBMi-wFBVV95cUxPNEZWbHVtc3JlZFBuSjB5ZWVHYWlWZkQyN1huX29TU1R3QWZCbzRMREdnb0hlaGxGVFB2YnBDNEl6RjRiUktrdFh5dlBJMVpuUTBvOGNMYmMxcTh5a1FaVHNhejd6OEdWd3ZCLXhaNFgzUVZYeUJDMkJfZW1UYklqa0lvWjBRX2NvdmtZa3NoZFFhRURkWk5od3NRTTkxQXhxRnFxZWx2M0JOOWdzZkt1dG9yYTRjOUp6M0ZRT0RWVktVdmNkWFZWU1N0MnJTSkJHYzlnRXY4WE41Y0F4TS1GYmtYNjJRbjh6N21HaFd3bjNXNWN1LVlBTkJxd9IBgAJBVV95cUxOaUNraFJRMFo3cTh3c29reWVLaHJBUVB1ZUlqSGJTSzdLY29fWUlaT3BSeFV3MkJwemtPQVNaSWZVVzRZd2loNlZBaWRRRGI5NkN0VmlQTXYySkNYS29ER29KVTl1YndtWVp5X2VzdWVEV3FJY1NMZE9uSjNCRHR1UXZxTWxuY2VXVkJycTlkeXR5U3lhTTVQZGFMNG12MkpiaEQ4V0Iyekl1OGhaV2ZxcDRkdEUxazlHWGZzQTBxVWVRRE5rUTFhRmU0NGQyX1ljV0dmeVd2YVdhNEVXdHFBSExVVEhTU3NVU0Fmanh3LUF2UmdDUFdzcFFwd3dsT251?oc=5",
+      "updatedAt": "49m ago",
+      "source": "News18",
+      "timestamp": 1798868820000
+    },
+    {
+      "id": "rss_9_4_1798871740141",
+      "title": "Mahhi Vij’s father Vinod Vij dies; ex-husband Jay Bhanushali offers support - The Indian Express",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMi2gFBVV95cUxNeXFhcnUxbnNaLXNoeXUzS2JidUFkcWNfTlhoUzl1YTZrbmZJZV9DRkcwTERrejVWMndIUmMwYTVxeTZJbVlSaE1uYWNUeFRaQ3dhSzIxcjNISWQxb3l0YnhRSnZnMFlUUFlidXVzQlBTbzFyZU92Wm",
+      "category": "ENTERTAINMENT",
+      "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxNeXFhcnUxbnNaLXNoeXUzS2JidUFkcWNfTlhoUzl1YTZrbmZJZV9DRkcwTERrejVWMndIUmMwYTVxeTZJbVlSaE1uYWNUeFRaQ3dhSzIxcjNISWQxb3l0YnhRSnZnMFlUUFlidXVzQlBTbzFyZU92WmtzUDVzMU56b2JIQjg2cFF4Y0hKTzBJRnN6T0JVMGhRWlZ2eE9sZVRrQXdFcnd6My14SXV6NFY3Q0pSczFWQTlEUXIzbDJpWkRKTmdnZDZ3cm1ZanBOX1ZMa282OXRUa3Vpd9IB4AFBVV95cUxQNDEtdW10OXFCVkZWVVN5NVlZNjZmLU1sVUhMbVZla3NvWVVFejhBNllIYVBwZlpMV1BaZTI5Q1F5YTd4ZUxKYTctYzNOYS1SV2dwRlZBSHU3Y2lvVC1uLV9abjNKVUFvYjhpSzNCTmQ3RkVRRkxMdmwwTk1fUzM3eXZVV015YlpSbHh4Y0NaNlM3MVliN3BOS2c0cXVBREdVWHI5ZVVvc1hWa1lzUmpsR2xxcm51NG1SMU9neWxVLV9QaHk3MVJnMW5aZEJ5Z1Q2S0l5aEo2eXlMbEVJTkozYw?oc=5",
+      "updatedAt": "15h ago",
+      "source": "The Indian Express",
+      "timestamp": 1798819263000
+    },
+    {
+      "id": "rss_9_5_1798871740141",
+      "title": "Salman Khan shares bruised-eye pic hours after affectionate Iulia Vantur photo, fans react - India Today",
+      "description": "<ol><li><a href=\"https://news.google.com/rss/articles/CBMiygFBVV95cUxQeFNwRUhqaXFmUTNnOEdGZExsLXV0aTlVdm9yYkItekY0ckNxempnVlpjUV8tRHp2dndVaFlHY21BVjdQMjlFQm45T3JHZkx1SGZaZmJjZkxVa3gwQUVmREJiSkxqeUYtU2JMb0E3VDZCWjJSWFNaME",
+      "category": "ENTERTAINMENT",
+      "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxQeFNwRUhqaXFmUTNnOEdGZExsLXV0aTlVdm9yYkItekY0ckNxempnVlpjUV8tRHp2dndVaFlHY21BVjdQMjlFQm45T3JHZkx1SGZaZmJjZkxVa3gwQUVmREJiSkxqeUYtU2JMb0E3VDZCWjJSWFNaMERKX1dVTW40dUJZRlNnejdHdEVIOF9oTkdnRXlKdExtOTZ4bkhGVXFwOExoaHJuMnM5NUZuQXpXRC05Y3o5Y1ZQTUx1LXNESUR4b0xyZFJrM0hB0gHPAUFVX3lxTFBtYVROSjhZSExNUWRWMWNSdVBjZDhRTXpBY2xZdl9KMEtqY1QyQlRHejB6bWZTNEZtYjlBbnR5Um8xTDF5VC1FWlhmVGNmaTFvR0FPQ2p1VlMzUzdTT0VDWE9TUjVvX21HcEgzWU5OUktCWlJGWDBLQ1RzRnNDTmlrMFlENUNJZUlLRXhnMWZTSEJEaFJ5MVdwVDBfSlpvOUZmWkl6M21zVi1UNkViNHNLQjI2RWJsWUVUdl9oWVh1aS1mTXdac1hQTVNuanFaYw?oc=5",
+      "updatedAt": "14h ago",
+      "source": "India Today",
+      "timestamp": 1798821926000
+    },
+    {
+      "id": "hn_51157058",
+      "title": "Computer Tycoon: The year is 1983. You have a garage, an idea and seven rivals",
+      "description": "Live tech discussion (1 pts • 0 comments).",
+      "category": "AI & TECH",
+      "url": "https://computertycoon.app/?lang=en",
+      "updatedAt": "5m ago",
+      "source": "Hacker News",
+      "timestamp": 1798871428000
+    },
+    {
+      "id": "hn_51157048",
+      "title": "Show HN: Mako – Self-hosted media server written in Rust",
+      "description": "Live tech discussion (1 pts • 0 comments).",
+      "category": "AI & TECH",
+      "url": "https://alternativeto.net/software/mako-media-server/about/",
+      "updatedAt": "7m ago",
+      "source": "Hacker News",
+      "timestamp": 1798871339000
+    },
+    {
+      "id": "hn_51157014",
+      "title": "Show HN: PetCall – Turn a spare iPad/phone into an on-device AI pet monitor",
+      "description": "Live tech discussion (1 pts • 0 comments).",
+      "category": "AI & TECH",
+      "url": "https://orangestudiogo.pages.dev/petcall",
+      "updatedAt": "10m ago",
+      "source": "Hacker News",
+      "timestamp": 1798871128000
+    },
+    {
+      "id": "hn_51157008",
+      "title": "Show HN: Web Crawl Platformer Game",
+      "description": "Live tech discussion (1 pts • 0 comments).",
+      "category": "AI & TECH",
+      "url": "https://news.ycombinator.com/item?id=51157008",
+      "updatedAt": "11m ago",
+      "source": "Hacker News",
+      "timestamp": 1798871067000
+    },
+    {
+      "id": "hn_51156999",
+      "title": "Hew – OSS 3D Modeler with MCP support",
+      "description": "Live tech discussion (1 pts • 1 comments).",
+      "category": "AI & TECH",
+      "url": "https://github.com/hew3d/hew",
+      "updatedAt": "13m ago",
+      "source": "Hacker News",
+      "timestamp": 1798870988000
+    },
+    {
+      "id": "space_41644",
+      "title": "SpaceForest Proposes Funding the Construction of a Polish Suborbital Launch Facility",
+      "description": "Polish rocket builder SpaceForest has proposed financing the construction of a permanent suborbital launch facility on the country’s Baltic coast. In an 11 December update, the com",
+      "category": "SCIENCE",
+      "url": "https://europeanspaceflight.com/spaceforest-proposes-funding-the-construction-of-a-polish-suborbital-launch-facility/",
+      "thumbnail": "https://europeanspaceflight.com/wp-content/uploads/2026/12/SpaceForest-Proposes-Funding-the-Construction-of-a-Polish-Suborbital-Launch-Facility.webp",
+      "updatedAt": "35m ago",
+      "source": "European Spaceflight",
+      "timestamp": 1798869642000
+    },
+    {
+      "id": "space_41643",
+      "title": "APOD: 2027 January 2 – Galaxies in Space",
+      "description": "APOD Science APOD APOD: 2027 January 2 –… Today’s APOD Archive Submissions Search APOD Calendar RSS Education About Discuss APOD Astronomy Picture of the Day Discover the cosmos! E",
+      "category": "SCIENCE",
+      "url": "https://science.nasa.gov/image-article/apod-2027-january-2-galaxies-in-space/",
+      "thumbnail": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2027/january/iss072e574593_DonPetit4096.jpg",
+      "updatedAt": "2h ago",
+      "source": "NASA",
+      "timestamp": 1798866300000
+    },
+    {
+      "id": "space_41642",
+      "title": "Italian Regulator Resumes Review of ICEYE’s €2 Billion Avio Takeover Bid",
+      "description": "The Italian financial markets regulator CONSOB has resumed its review of Finnish satellite operator ICEYE’s €2.05 billion bid to acquire Italian rocket builder Avio following a 15-",
+      "category": "SCIENCE",
+      "url": "https://europeanspaceflight.com/italian-regulator-resumes-review-of-iceyes-e2-billion-avio-takeover-bid/",
+      "thumbnail": "https://europeanspaceflight.com/wp-content/uploads/2026/12/Italian-Regulator-Resumes-Review-of-ICEYEs-2-Billion-Euro-Avio-Takeover-Bid.webp",
+      "updatedAt": "Jan 1, 2027",
+      "source": "European Spaceflight",
+      "timestamp": 1798783251000
+    },
+    {
+      "id": "space_41640",
+      "title": "APOD – 2027 January 1: An Atlas of the Southern Summer Sky",
+      "description": "APOD Science APOD APOD – 2027 January 1: An… Today’s APOD Archive Submissions Search APOD Calendar RSS Education About Discuss APOD Astronomy Picture of the Day Discover the cosmos",
+      "category": "SCIENCE",
+      "url": "https://science.nasa.gov/image-article/apod-2027-january-1-an-atlas-of-the-southern-summer-sky/",
+      "thumbnail": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2027/january/atlas1.jpg",
+      "updatedAt": "Jan 1, 2027",
+      "source": "NASA",
+      "timestamp": 1798779900000
+    },
+    {
+      "id": "wikinews_0_20270102",
+      "title": "In the United Kingdom, a law comes into force prohibiting anyone born after 2008 from ever legally buying tobacco.",
+      "description": "The Tobacco and Vapes Act 2026 is an act of the Parliament of the United Kingdom to promote public health by reducing tobacco use in the United Kingdom. This act introduces a serie",
+      "category": "WORLD NEWS",
+      "url": "https://en.wikipedia.org/wiki/Tobacco_and_Vapes_Act_2026",
+      "updatedAt": "06:35 AM",
+      "source": "Wikimedia In The News",
+      "timestamp": 1798868140141
+    },
+    {
+      "id": "wikinews_1_20270102",
+      "title": "An avalanche buries several villages in Gurez , Indian-administered Kashmir, killing at least 72 people.",
+      "description": "On the morning of 27 December 2026, a large avalanche struck the Gund Gul Sheikh village in Gurez area of Bandipore district in Indian-administered Jammu and Kashmir, killing at le",
+      "category": "WORLD NEWS",
+      "url": "https://en.wikipedia.org/wiki/2026_Gurez_avalanche",
+      "updatedAt": "06:35 AM",
+      "source": "Wikimedia In The News",
+      "timestamp": 1798868140141
+    },
+    {
+      "id": "wikinews_2_20270102",
+      "title": "The United States launches airstrikes against targets in Havana , Cuba .",
+      "description": "On December 28, 2026, the United States launched airstrikes on Havana Harbor in Cuba. The attack followed an almost one-year fuel blockade on Cuba that caused a widespread economic",
+      "category": "WORLD NEWS",
+      "url": "https://en.wikipedia.org/wiki/2026_United_States_attack_on_Cuba",
+      "updatedAt": "06:35 AM",
+      "source": "Wikimedia In The News",
+      "timestamp": 1798868140141
+    },
+    {
+      "id": "otd_0_20270102",
+      "title": "2022: Protests and civil unrest broke out in Kazakhstan over the surging price of liquefied petroleum gas, leading to 238 deat",
+      "description": "The 2022 Kazakh unrest, also known as January Events, Bloody January, or the January Tragedy, was a series of mass protests and civil unrest that began in Kazakhstan on 2 January 2",
+      "category": "TODAY & HISTORY",
+      "url": "https://en.wikipedia.org/wiki/2022_Kazakh_unrest",
+      "updatedAt": "06:35 AM",
+      "source": "On This Day",
+      "timestamp": 0
+    },
+    {
+      "id": "otd_1_20270102",
+      "title": "2016: Nimr al-Nimr, a prominent Shia cleric in Saudi Arabia, was executed by the Saudi government along with 46 other people.",
+      "description": "Ayatollah Sheikh Nimr Baqir al-Nimr, commonly referred to as Sheikh Nimr, was a Saudi Shia sheikh from Al-Awamiyah in Saudi Arabia's Eastern Province. His arrest and execution were",
+      "category": "TODAY & HISTORY",
+      "url": "https://en.wikipedia.org/wiki/Nimr_al-Nimr",
+      "updatedAt": "06:35 AM",
+      "source": "On This Day",
+      "timestamp": 0
+    }
+  ]
+}
