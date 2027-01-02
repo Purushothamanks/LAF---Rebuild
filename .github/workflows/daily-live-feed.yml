@@ -1,0 +1,54 @@
+name: LAF 24/7 Live Daily Feed
+
+on:
+  schedule:
+    # Runs automatically every 30 minutes at $0 cost (public repository)
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/update_daily_feed.js'
+      - 'server/services/webSearch.js'
+      - 'server/services/trendEngine.js'
+      - '.github/workflows/daily-live-feed.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: laf-live-daily-feed
+  cancel-in-progress: false
+
+jobs:
+  update-live-feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies (minimal)
+        run: npm install --no-audit --no-fund axios
+
+      - name: Generate real-time global & national feed
+        run: node scripts/update_daily_feed.js /tmp/live_daily_feed.json
+
+      - name: Publish single-commit snapshot to live-feed branch
+        run: |
+          mkdir -p /tmp/live-feed-repo
+          cp /tmp/live_daily_feed.json /tmp/live-feed-repo/live_daily_feed.json
+          cd /tmp/live-feed-repo
+          git init -b live-feed
+          git config user.name "LAF Live Feed Bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add live_daily_feed.json
+          git commit -m "live: update global & national daily feed ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git push --force origin live-feed

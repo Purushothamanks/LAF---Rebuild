@@ -9,8 +9,28 @@
 const NEWS_CACHE_TTL_MS = 5 * 60 * 1000;      // 5 minutes for breaking news
 const HOLIDAY_CACHE_TTL_MS = 60 * 60 * 1000;  // 1 hour for daily holidays
 const MARKET_CACHE_TTL_MS = 3 * 60 * 1000;    // 3 minutes for crypto/FX
+const LIVE_FEED_CDN_URL = 'https://raw.githubusercontent.com/Purushothamanks/LAF---Rebuild/live-feed/live_daily_feed.json';
 
 const memoryCache = new Map();
+
+/**
+ * Fetches the 24/7 zero-cost GitHub Actions snapshot (updated every 30 minutes).
+ * Contains India National (The Hindu, Google News India/Nation), BBC World, Global World,
+ * Tech/AI, Business, Science, Sports, Health, Entertainment, Holidays, Forex & Crypto.
+ */
+export async function fetchAutoDailyFeed() {
+  const key = 'auto_daily_feed_cdn';
+  const cached = getCached(key, NEWS_CACHE_TTL_MS);
+  if (cached) return cached;
+
+  // 5-minute cache-bust bucket so CDN stays fast yet always fresh
+  const bucket = Math.floor(Date.now() / NEWS_CACHE_TTL_MS);
+  const data = await fetchJsonWithTimeout(`${LIVE_FEED_CDN_URL}?t=${bucket}`, 5000);
+  if (data && Array.isArray(data.items) && data.items.length > 0) {
+    return setCached(key, data);
+  }
+  return null;
+}
 
 function getCached(key, ttlMs = NEWS_CACHE_TTL_MS) {
   const entry = memoryCache.get(key);
@@ -465,7 +485,12 @@ export async function buildLiveGroundingContext(prompt = '', temporal = getTempo
   if (wantCrypto) tasks.push(fetchLiveCryptoLine().then((d) => ({ type: 'line', d })));
   if (wantHolidays) tasks.push(fetchTodayObservances(temporal).then((d) => ({ type: 'holidays', d })));
 
-  // Always fetch the 380+ global feed & Wikimedia daily news for news/daily/national/global queries
+  // Always check our 24/7 zero-cost GitHub Actions snapshot first (includes The Hindu, Google News India/World, BBC World!)
+  if (!isUtilityOnly) {
+    tasks.push(fetchAutoDailyFeed().then((d) => ({ type: 'auto', d })));
+  }
+
+  // Merge live browser-direct CORS feeds in parallel for maximum recency & coverage
   if (!isUtilityOnly && (wantBroadDaily || !wantHolidays)) {
     tasks.push(fetchOkSurfGlobalNews().then((d) => ({ type: 'oksurf', d })));
     tasks.push(fetchWikimediaDailyFeed(temporal).then((d) => ({ type: 'wiki', d })));
@@ -488,6 +513,19 @@ export async function buildLiveGroundingContext(prompt = '', temporal = getTempo
     if (res.status !== 'fulfilled' || !res.value) continue;
     const { type, d } = res.value;
     if (type === 'line' && d) sections.push(d);
+    if (type === 'auto' && d) {
+      if (Array.isArray(d.items)) allNews.push(...d.items);
+      if (wantHolidays && d.holidays?.length) {
+        sections.push(`Today's Observances & Holidays (${d.dateStr || temporal.dateStr}):\n${d.holidays.map((h) => `- ${h}`).join('\n')}`);
+      }
+      if (wantForex && d.forex?.rates) {
+        const r = d.forex.rates;
+        sections.push(`Forex Snapshot (USD Base): 1 USD = ₹${r.INR} INR | €${r.EUR} EUR | £${r.GBP} GBP | ¥${r.JPY} JPY | AED ${r.AED}`);
+      }
+      if (wantCrypto && d.crypto?.BTC) {
+        sections.push(`Crypto Snapshot: BTC $${Number(d.crypto.BTC.usd).toLocaleString()} (₹${Number(d.crypto.BTC.inr).toLocaleString('en-IN')}) | ETH $${Number(d.crypto.ETH?.usd || 0).toLocaleString()}`);
+      }
+    }
     if (type === 'holidays' && d) {
       if (d.holidays?.length) sections.push(`Today's Observances & Holidays (${temporal.dateStr}):\n${d.holidays.map((h) => `- ${h}`).join('\n')}`);
       if (d.events?.length) sections.push(`On This Day in History:\n${d.events.map((e) => `- ${e}`).join('\n')}`);
@@ -542,6 +580,17 @@ export async function fetchLiveTrendsFeed() {
   const temporal = getTemporalContext();
   const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+  // 1. Primary: 24/7 zero-cost GitHub Actions snapshot (full India National + BBC World + all 9 categories)
+  const autoFeed = await fetchAutoDailyFeed();
+  if (autoFeed && Array.isArray(autoFeed.items) && autoFeed.items.length >= 15) {
+    return {
+      items: dedupeItems(autoFeed.items),
+      temporal,
+      lastUpdated: autoFeed.generatedAt || new Date().toISOString()
+    };
+  }
+
+  // 2. Fallback: live browser-direct CORS feeds
   const [okRes, hnRes, wikiRes, holRes, spaceRes] = await Promise.allSettled([
     fetchOkSurfGlobalNews(),
     fetchHackerNewsTop({ query: '', limit: 6 }),

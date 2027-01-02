@@ -1,9 +1,9 @@
 {
-  "version": "1.9.0",
-  "buildId": "laf-global-live-grounding-v190-20270102",
-  "buildTimestamp": 1798870800000,
-  "title": "Live Global Intelligence Upgrade",
-  "subtext": "Real-time national, world, tech, business, science, sports, weather, forex & crypto grounding (zero billing required)",
+  "version": "1.9.1",
+  "buildId": "laf-24x7-free-daily-feed-v191-20270102",
+  "buildTimestamp": 1798871700000,
+  "title": "24/7 Live Daily Feed Enabled",
+  "subtext": "Automatic zero-cost 30-min global & India national news feed powered by GitHub Actions",
   "fullscreen": true,
-  "updatedAt": "2027-01-02T11:50:00+05:30"
+  "updatedAt": "2027-01-02T12:06:00+05:30"
 }
